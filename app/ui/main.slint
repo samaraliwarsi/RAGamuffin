@@ -263,6 +263,20 @@ component CommandPalette inherits Rectangle {
         return min(max(root.selected, 0), root.commands.length - 1);
     }
 
+    pure function icon-for(id: string) -> image {
+        if (id == "vault-settings") { return @image-url("icons/settings.svg"); }
+        if (id == "global-settings") { return @image-url("icons/globe.svg"); }
+        if (id == "sync") { return @image-url("icons/refresh-cw.svg"); }
+        if (id == "clear") { return @image-url("icons/trash.svg"); }
+        if (id == "sidebar") { return @image-url("icons/panel-left.svg"); }
+        if (id == "copy-last") { return @image-url("icons/copy.svg"); }
+        if (id == "focus") { return @image-url("icons/text-cursor-input.svg"); }
+        if (id == "open-folder") { return @image-url("icons/folder-open.svg"); }
+        if (id == "quit") { return @image-url("icons/power.svg"); }
+        if (id.starts-with("switch:")) { return @image-url("icons/folder-open.svg"); }
+        return @image-url("icons/command.svg");
+    }
+
     public function focus-input() {
         input.focus();
     }
@@ -355,6 +369,17 @@ component CommandPalette inherits Rectangle {
                             padding-left: 8px;
                             padding-right: 8px;
                             spacing: Theme.space-2;
+
+                            Image {
+                                source: root.icon-for(cmd.id);
+                                width: 14px;
+                                height: 14px;
+                                colorize: cmd.danger
+                                    ? Theme.danger
+                                    : (cmd.enabled
+                                        ? (index == root.current() ? Theme.accent : Theme.text-muted)
+                                        : Theme.text-faint);
+                            }
 
                             Text {
                                 text: cmd.label;
