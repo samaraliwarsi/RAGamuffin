@@ -1,6 +1,28 @@
 import { AppButton, AppComboBox, AppInput, AppTextArea } from "controls.slint";
 import { Theme } from "theme.slint";
 
+component SectionLabel inherits Text {
+    color: Theme.text;
+    font-size: Theme.font-body;
+    font-weight: Theme.weight-semibold;
+}
+
+component FieldLabel inherits Text {
+    color: Theme.text-secondary;
+    font-size: Theme.font-small;
+}
+
+component HintText inherits Text {
+    color: Theme.text-muted;
+    font-size: Theme.font-meta;
+    wrap: word-wrap;
+}
+
+component Divider inherits Rectangle {
+    height: 1px;
+    background: Theme.selected;
+}
+
 export component SettingsPanel inherits Rectangle {
     callback close-clicked();
     callback save-vault-clicked(string, string, string, string);
@@ -39,7 +61,7 @@ export component SettingsPanel inherits Rectangle {
 
         VerticalLayout {
             padding: Theme.space-5;
-            spacing: 10px;
+            spacing: Theme.space-3;
 
             Rectangle {
                 width: 190px;
@@ -95,57 +117,68 @@ export component SettingsPanel inherits Rectangle {
                 }
             }
 
-            Text {
-                text: root.tab == 0 ? "Vault settings" : "Global settings";
-                color: Theme.text-strong;
-                font-size: Theme.font-title;
-                font-weight: Theme.weight-bold;
-            }
+            VerticalLayout {
+                spacing: Theme.space-1;
 
-            Text {
-                text: root.tab == 0 ? root.scope : "Keep-alive and defaults for new vaults";
-                color: Theme.accent;
-                font-size: Theme.font-small;
+                Text {
+                    text: root.tab == 0 ? "Vault settings" : "Global settings";
+                    color: Theme.text-strong;
+                    font-size: Theme.font-title;
+                    font-weight: Theme.weight-bold;
+                }
+
+                Text {
+                    text: root.tab == 0 ? root.scope : "Keep-alive and defaults for new vaults";
+                    color: Theme.accent;
+                    font-size: Theme.font-small;
+                }
             }
 
             if (root.tab == 0) : VerticalLayout {
                 vertical-stretch: 0;
-                spacing: 10px;
+                spacing: Theme.space-4;
 
-                Text { text: "Vault or project path"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                AppInput {
-                    horizontal-stretch: 1;
-                    text <=> root.vault-path;
-                    placeholder: "D:\\Notes\\MyVault";
-                }
-                Text {
-                    text: "Markdown vaults and code folders both work. node_modules, target, dist and lockfiles are skipped.";
-                    color: Theme.text-muted;
-                    font-size: Theme.font-meta;
-                    wrap: word-wrap;
+                VerticalLayout {
+                    spacing: Theme.space-1;
+
+                    FieldLabel { text: "Vault or project path"; }
+                    AppInput {
+                        horizontal-stretch: 1;
+                        text <=> root.vault-path;
+                        placeholder: "D:\\Notes\\MyVault";
+                    }
+                    HintText {
+                        text: "Markdown vaults and code folders both work. node_modules, target, dist and lockfiles are skipped.";
+                    }
                 }
 
-                Text { text: "System prompt for this vault"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                AppTextArea {
-                    area-height: 120px;
-                    text <=> root.system-prompt;
+                VerticalLayout {
+                    spacing: Theme.space-1;
+
+                    FieldLabel { text: "System prompt for this vault"; }
+                    AppTextArea {
+                        area-height: 120px;
+                        text <=> root.system-prompt;
+                    }
                 }
 
                 HorizontalLayout {
                     vertical-stretch: 0;
-                    spacing: 15px;
+                    spacing: Theme.space-4;
 
                     VerticalLayout {
-                        Text { text: "Mode"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
+                        spacing: Theme.space-1;
+                        FieldLabel { text: "Mode"; }
                         AppComboBox {
-                            width: 130px;
+                            width: 150px;
                             model: ["Strict", "Creative"];
                             current-value <=> root.mode;
                         }
                     }
 
                     VerticalLayout {
-                        Text { text: "Context window"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
+                        spacing: Theme.space-1;
+                        FieldLabel { text: "Context window"; }
                         AppInput {
                             width: 140px;
                             text <=> root.num-ctx;
@@ -158,35 +191,39 @@ export component SettingsPanel inherits Rectangle {
 
             if (root.tab == 1) : VerticalLayout {
                 vertical-stretch: 0;
-                spacing: 10px;
+                spacing: Theme.space-4;
 
-                Text { text: "Appearance"; color: Theme.text; font-size: Theme.font-body; font-weight: Theme.weight-semibold; }
-                HorizontalLayout {
-                    spacing: Theme.space-2;
-                    AppButton {
-                        text: "Dark";
-                        width: 90px;
-                        variant: root.theme-mode == "dark" ? "primary" : "secondary";
-                        clicked => { root.theme-selected("dark"); }
-                    }
-                    AppButton {
-                        text: "Light";
-                        width: 90px;
-                        variant: root.theme-mode == "light" ? "primary" : "secondary";
-                        clicked => { root.theme-selected("light"); }
-                    }
-                    AppButton {
-                        text: "System";
-                        width: 90px;
-                        variant: root.theme-mode == "system" ? "primary" : "secondary";
-                        clicked => { root.theme-selected("system"); }
+                VerticalLayout {
+                    spacing: Theme.space-1;
+                    SectionLabel { text: "Appearance"; }
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        AppButton {
+                            text: "Dark";
+                            width: 90px;
+                            variant: root.theme-mode == "dark" ? "primary" : "secondary";
+                            clicked => { root.theme-selected("dark"); }
+                        }
+                        AppButton {
+                            text: "Light";
+                            width: 90px;
+                            variant: root.theme-mode == "light" ? "primary" : "secondary";
+                            clicked => { root.theme-selected("light"); }
+                        }
+                        AppButton {
+                            text: "System";
+                            width: 90px;
+                            variant: root.theme-mode == "system" ? "primary" : "secondary";
+                            clicked => { root.theme-selected("system"); }
+                        }
                     }
                 }
 
-                Rectangle { height: 1px; background: Theme.selected; }
+                Divider { }
 
                 VerticalLayout {
-                    Text { text: "Keep alive (Ollama model residency, shared by every vault)"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
+                    spacing: Theme.space-1;
+                    FieldLabel { text: "Keep alive (Ollama model residency, shared by every vault)"; }
                     AppComboBox {
                         width: 130px;
                         model: ["0", "5m", "15m", "1h", "2h", "24h"];
@@ -194,53 +231,60 @@ export component SettingsPanel inherits Rectangle {
                     }
                 }
 
-                Rectangle { height: 1px; background: Theme.selected; }
+                Divider { }
 
-                Text { text: "Defaults for new vaults"; color: Theme.text; font-size: Theme.font-body; font-weight: Theme.weight-semibold; }
-                Text {
-                    text: "A vault uses these until you open it and save its own settings. Existing vaults keep their values.";
-                    color: Theme.text-muted;
-                    font-size: Theme.font-meta;
-                    wrap: word-wrap;
-                }
+                VerticalLayout {
+                    spacing: Theme.space-2;
 
-                HorizontalLayout {
-                    vertical-stretch: 0;
-                    spacing: 15px;
+                    SectionLabel { text: "Defaults for new vaults"; }
+                    HintText {
+                        text: "A vault uses these until you open it and save its own settings. Existing vaults keep their values.";
+                    }
 
-                    VerticalLayout {
-                        Text { text: "Model"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                        AppComboBox {
-                            width: 220px;
-                            model: root.model-options;
-                            current-value <=> root.default-model;
+                    HorizontalLayout {
+                        vertical-stretch: 0;
+                        spacing: Theme.space-4;
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            FieldLabel { text: "Model"; }
+                            AppComboBox {
+                                width: 220px;
+                                model: root.model-options;
+                                current-value <=> root.default-model;
+                            }
                         }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            FieldLabel { text: "Mode"; }
+                            AppComboBox {
+                                width: 130px;
+                                model: ["Strict", "Creative"];
+                                current-value <=> root.default-mode;
+                            }
+                        }
+
+                        VerticalLayout {
+                            spacing: Theme.space-1;
+                            FieldLabel { text: "Context window"; }
+                            AppInput {
+                                width: 120px;
+                                text <=> root.default-num-ctx;
+                            }
+                        }
+
+                        Rectangle { horizontal-stretch: 1; }
                     }
 
                     VerticalLayout {
-                        Text { text: "Mode"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                        AppComboBox {
-                            width: 130px;
-                            model: ["Strict", "Creative"];
-                            current-value <=> root.default-mode;
+                        spacing: Theme.space-1;
+                        FieldLabel { text: "System prompt"; }
+                        AppTextArea {
+                            area-height: 110px;
+                            text <=> root.default-system-prompt;
                         }
                     }
-
-                    VerticalLayout {
-                        Text { text: "Context window"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                        AppInput {
-                            width: 120px;
-                            text <=> root.default-num-ctx;
-                        }
-                    }
-
-                    Rectangle { horizontal-stretch: 1; }
-                }
-
-                Text { text: "System prompt"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                AppTextArea {
-                    area-height: 110px;
-                    text <=> root.default-system-prompt;
                 }
             }
 
@@ -248,7 +292,7 @@ export component SettingsPanel inherits Rectangle {
             Rectangle { height: 1px; background: Theme.border-strong; }
 
             HorizontalLayout {
-                spacing: 10px;
+                spacing: Theme.space-2;
                 if (root.tab == 0) : AppButton {
                     text: "Reset to global defaults";
                     width: 200px;
