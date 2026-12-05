@@ -1,3 +1,8 @@
+import "fonts/Allo-Regular.otf";
+import "fonts/Allo-Medium.otf";
+import "fonts/Allo-SemiBold.otf";
+import "fonts/Allo-Bold.otf";
+import { Theme } from "theme.slint";
 import { Button, ComboBox, LineEdit, ScrollView } from "std-widgets.slint";
 import { SettingsPanel } from "settings-panel.slint";
 
@@ -46,65 +51,65 @@ component BlockView inherits Rectangle {
     background: transparent;
 
     VerticalLayout {
-        spacing: 4px;
+        spacing: Theme.space-1;
 
         if (block.kind == "heading") : Text {
             text: block.text;
-            color: #f2f2f2;
+            color: Theme.text-strong;
             font-size: block.level <= 1 ? 24px : (block.level == 2 ? 20px : 17px);
-            font-weight: 700;
+            font-weight: Theme.weight-bold;
             wrap: word-wrap;
         }
 
         if (block.kind == "para") : StyledText {
             text: block.styled;
-            default-color: #e6e6e6;
-            default-font-size: 15px;
+            default-color: Theme.text;
+            default-font-size: Theme.font-body-large;
         }
 
         if (block.kind == "code") : Rectangle {
-            background: #262626;
-            border-radius: 6px;
+            background: Theme.code-bg;
+            border-radius: Theme.radius-md;
             border-width: 1px;
-            border-color: #343434;
+            border-color: Theme.border;
 
             VerticalLayout {
-                padding: 8px;
-                spacing: 4px;
+                padding: Theme.space-2;
+                spacing: Theme.space-1;
 
                 if (block.lang != "") : Text {
                     text: block.lang;
-                    color: #7f6df2;
-                    font-size: 11px;
+                    color: Theme.accent;
+                    font-size: Theme.font-meta;
                 }
 
                 Text {
                     text: block.text;
-                    color: #d4d4d4;
+                    color: Theme.code-text;
                     font-family: "Consolas";
-                    font-size: 13px;
+                    font-size: Theme.font-body-small;
                     wrap: word-wrap;
                 }
             }
         }
 
         if (block.kind == "quote") : Rectangle {
-            background: #232323;
-            border-radius: 4px;
+            background: Theme.surface;
+            border-radius: Theme.radius-sm;
 
             HorizontalLayout {
-                padding: 8px;
-                spacing: 8px;
+                padding: Theme.space-2;
+                spacing: Theme.space-2;
 
                 Rectangle {
                     width: 3px;
-                    background: #7f6df2;
+                    background: Theme.accent;
                 }
 
                 Text {
                     text: block.text;
-                    color: #bbbbbb;
-                    font-size: 14px;
+                    color: Theme.text-secondary;
+                    font-size: Theme.font-body;
                     wrap: word-wrap;
                     horizontal-stretch: 1;
                 }
@@ -113,35 +118,35 @@ component BlockView inherits Rectangle {
 
         if (block.kind == "hr") : Rectangle {
             height: 1px;
-            background: #333333;
+            background: Theme.border;
         }
 
         if (block.kind == "table") : Rectangle {
-            background: #202020;
-            border-radius: 6px;
+            background: Theme.table-bg;
+            border-radius: Theme.radius-md;
             border-width: 1px;
-            border-color: #343434;
+            border-color: Theme.border;
 
             VerticalLayout {
                 for row[index] in block.rows : Rectangle {
                     height: self.preferred-height;
-                    background: index == 0 ? #2a2a2a : transparent;
+                    background: index == 0 ? Theme.raised : transparent;
 
                     HorizontalLayout {
                         for cell in row.cells : Rectangle {
                             horizontal-stretch: 1;
                             min-width: 80px;
                             border-width: 1px;
-                            border-color: #2f2f2f;
+                            border-color: Theme.hover;
 
                             HorizontalLayout {
                                 padding: 5px;
 
                                 Text {
                                     text: cell;
-                                    color: index == 0 ? #ffffff : #dddddd;
+                                    color: index == 0 ? Theme.text-strong : Theme.text;
                                     font-weight: index == 0 ? 600 : 400;
-                                    font-size: 13px;
+                                    font-size: Theme.font-body-small;
                                     wrap: word-wrap;
                                 }
                             }
@@ -158,8 +163,8 @@ component MessageView inherits Rectangle {
     callback copy-clicked(string);
 
     height: self.preferred-height;
-    background: msg.role == "user" ? #2b2b2b : transparent;
-    border-radius: 8px;
+    background: msg.role == "user" ? Theme.user-bubble : transparent;
+    border-radius: Theme.radius-lg;
 
     property <bool> pulse: false;
     property <bool> copied: false;
@@ -185,8 +190,8 @@ component MessageView inherits Rectangle {
 
             Text {
                 text: msg.role == "user" ? "You" : "AI";
-                color: #888888;
-                font-size: 11px;
+                color: Theme.text-muted;
+                font-size: Theme.font-meta;
                 vertical-alignment: center;
             }
 
@@ -195,8 +200,8 @@ component MessageView inherits Rectangle {
             Rectangle {
                 width: 46px;
                 height: 18px;
-                border-radius: 4px;
-                background: copy-area.has-hover ? #3a3a3a : transparent;
+                border-radius: Theme.radius-sm;
+                background: copy-area.has-hover ? Theme.selected : transparent;
 
                 copy-area := TouchArea {
                     clicked => {
@@ -207,8 +212,8 @@ component MessageView inherits Rectangle {
 
                 Text {
                     text: root.copied ? "Copied" : "Copy";
-                    color: root.copied ? #7f6df2 : (copy-area.has-hover ? #ffffff : #666666);
-                    font-size: 11px;
+                    color: root.copied ? Theme.accent : (copy-area.has-hover ? Theme.text-strong : Theme.text-faint);
+                    font-size: Theme.font-meta;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                 }
@@ -221,8 +226,8 @@ component MessageView inherits Rectangle {
 
         if (msg.role == "assistant" && msg.blocks.length == 0) : Text {
             text: "Thinking…";
-            color: #888888;
-            font-size: 13px;
+            color: Theme.text-muted;
+            font-size: Theme.font-body-small;
             font-italic: true;
             animate opacity { duration: 450ms; }
             opacity: root.pulse ? 1.0 : 0.45;
@@ -230,8 +235,8 @@ component MessageView inherits Rectangle {
 
         if (msg.sources != "") : Text {
             text: "Sources: " + msg.sources;
-            color: #7f6df2;
-            font-size: 11px;
+            color: Theme.accent;
+            font-size: Theme.font-meta;
             wrap: word-wrap;
         }
     }
@@ -248,7 +253,7 @@ component CommandPalette inherits Rectangle {
 
     width: 100%;
     height: 100%;
-    background: #00000088;
+    background: Theme.scrim;
 
     pure function current() -> int {
         if (root.commands.length == 0) { return 0; }
@@ -268,21 +273,21 @@ component CommandPalette inherits Rectangle {
         y: 90px;
         width: 560px;
         height: 380px;
-        background: #252526;
-        border-radius: 10px;
+        background: Theme.chrome;
+        border-radius: Theme.radius-xl;
         border-width: 1px;
-        border-color: #3d3d3d;
+        border-color: Theme.border-strong;
 
         VerticalLayout {
             padding: 10px;
-            spacing: 8px;
+            spacing: Theme.space-2;
 
             Rectangle {
                 height: 34px;
-                border-radius: 6px;
+                border-radius: Theme.radius-md;
                 border-width: 1px;
-                border-color: #3d3d3d;
-                background: #1e1e1e;
+                border-color: Theme.border-strong;
+                background: Theme.bg;
 
                 input := TextInput {
                     x: 8px;
@@ -290,8 +295,8 @@ component CommandPalette inherits Rectangle {
                     height: parent.height;
                     text <=> root.query;
                     single-line: true;
-                    font-size: 14px;
-                    color: #eeeeee;
+                    font-size: Theme.font-body;
+                    color: Theme.text;
 
                     edited => { root.query-changed(root.query); }
 
@@ -324,8 +329,8 @@ component CommandPalette inherits Rectangle {
 
                 if (root.query == "") : Text {
                     text: "Type a command…";
-                    color: #777777;
-                    font-size: 14px;
+                    color: Theme.text-muted;
+                    font-size: Theme.font-body;
                     x: 10px;
                     y: (parent.height - self.height) / 2;
                 }
@@ -339,19 +344,19 @@ component CommandPalette inherits Rectangle {
 
                     for cmd[index] in root.commands : Rectangle {
                         height: 32px;
-                        border-radius: 4px;
-                        background: index == root.current() ? (cmd.danger ? #4a2320 : #3a3a3a) : (row.has-hover ? #2f2f2f : transparent);
+                        border-radius: Theme.radius-sm;
+                        background: index == root.current() ? (cmd.danger ? Theme.danger-soft : Theme.selected) : (row.has-hover ? Theme.hover : transparent);
                         opacity: cmd.enabled ? 1.0 : 0.4;
 
                         HorizontalLayout {
                             padding-left: 8px;
                             padding-right: 8px;
-                            spacing: 8px;
+                            spacing: Theme.space-2;
 
                             Text {
                                 text: cmd.label;
-                                color: cmd.danger ? #e57373 : #e6e6e6;
-                                font-size: 13px;
+                                color: cmd.danger ? Theme.danger : Theme.text;
+                                font-size: Theme.font-body-small;
                                 vertical-alignment: center;
                                 overflow: elide;
                                 horizontal-stretch: 1;
@@ -359,8 +364,8 @@ component CommandPalette inherits Rectangle {
 
                             Text {
                                 text: cmd.shortcut;
-                                color: #777777;
-                                font-size: 11px;
+                                color: Theme.text-muted;
+                                font-size: Theme.font-meta;
                                 vertical-alignment: center;
                             }
                         }
@@ -378,8 +383,8 @@ component CommandPalette inherits Rectangle {
 
             Text {
                 text: "↑↓ navigate · Enter run · Esc close";
-                color: #666666;
-                font-size: 11px;
+                color: Theme.text-faint;
+                font-size: Theme.font-meta;
             }
         }
     }
@@ -391,7 +396,7 @@ component ClearConfirm inherits Rectangle {
 
     width: 100%;
     height: 100%;
-    background: #00000099;
+    background: Theme.scrim;
 
     TouchArea {
         clicked => { root.cancel(); }
@@ -402,32 +407,32 @@ component ClearConfirm inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: 420px;
         height: 190px;
-        background: #252526;
-        border-radius: 10px;
+        background: Theme.chrome;
+        border-radius: Theme.radius-xl;
         border-width: 1px;
-        border-color: #3d3d3d;
+        border-color: Theme.border-strong;
 
         VerticalLayout {
             padding: 18px;
-            spacing: 12px;
+            spacing: Theme.space-3;
 
             Text {
                 text: "Clear chat?";
-                color: #f2f2f2;
-                font-size: 17px;
-                font-weight: 700;
+                color: Theme.text-strong;
+                font-size: Theme.font-chat-h3;
+                font-weight: Theme.weight-bold;
             }
 
             Text {
                 text: "This removes every message in this vault's history. It cannot be undone.";
-                color: #bbbbbb;
-                font-size: 13px;
+                color: Theme.text-secondary;
+                font-size: Theme.font-body-small;
                 wrap: word-wrap;
                 vertical-stretch: 1;
             }
 
             HorizontalLayout {
-                spacing: 8px;
+                spacing: Theme.space-2;
 
                 Rectangle { horizontal-stretch: 1; }
 
@@ -439,8 +444,8 @@ component ClearConfirm inherits Rectangle {
                 Rectangle {
                     width: 120px;
                     height: 30px;
-                    border-radius: 4px;
-                    background: confirm-area.has-hover ? #d33b30 : #bd2f26;
+                    border-radius: Theme.radius-sm;
+                    background: confirm-area.has-hover ? Theme.danger-hover : Theme.danger-fill;
 
                     confirm-area := TouchArea {
                         clicked => { root.confirm(); }
@@ -448,9 +453,9 @@ component ClearConfirm inherits Rectangle {
 
                     Text {
                         text: "Clear chat";
-                        color: #ffffff;
-                        font-size: 13px;
-                        font-weight: 600;
+                        color: Theme.text-strong;
+                        font-size: Theme.font-body-small;
+                        font-weight: Theme.weight-semibold;
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
@@ -462,10 +467,11 @@ component ClearConfirm inherits Rectangle {
 
 export component AppWindow inherits Window {
     title: "RAGamuffin";
+    default-font-family: "Allo";
     icon: @image-url("icon.png");
     preferred-width: 1100px;
     preferred-height: 760px;
-    background: #1e1e1e;
+    background: Theme.bg;
 
     in-out property <[MessageData]> messages: [];
     in-out property <string> current-input: "";
@@ -580,23 +586,23 @@ export component AppWindow inherits Window {
         Rectangle {
             width: root.sidebar-open ? 240px : 0px;
             clip: true;
-            background: #232323;
+            background: Theme.surface;
 
             VerticalLayout {
-                padding: 12px;
-                spacing: 8px;
+                padding: Theme.space-3;
+                spacing: Theme.space-2;
 
                 Text {
                     text: "RAGamuffin";
-                    color: #d4d4d4;
-                    font-size: 16px;
-                    font-weight: 700;
+                    color: Theme.code-text;
+                    font-size: Theme.font-section;
+                    font-weight: Theme.weight-bold;
                 }
 
                 Text {
                     text: "v" + root.app-version;
-                    color: #666666;
-                    font-size: 10px;
+                    color: Theme.text-faint;
+                    font-size: Theme.font-tiny;
                 }
 
                 Button {
@@ -611,10 +617,10 @@ export component AppWindow inherits Window {
 
                 Rectangle {
                     height: 32px;
-                    border-radius: 4px;
+                    border-radius: Theme.radius-sm;
                     border-width: 1px;
-                    border-color: #7a2a2a;
-                    background: clear-area.has-hover ? #4a1f1f : transparent;
+                    border-color: Theme.danger-border;
+                    background: clear-area.has-hover ? Theme.danger-soft : transparent;
 
                     clear-area := TouchArea {
                         clicked => { root.confirm-clear-open = true; }
@@ -622,35 +628,35 @@ export component AppWindow inherits Window {
 
                     Text {
                         text: "Clear chat";
-                        color: #e57373;
-                        font-size: 13px;
+                        color: Theme.danger;
+                        font-size: Theme.font-body-small;
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
                 }
 
-                Rectangle { height: 1px; background: #333333; }
+                Rectangle { height: 1px; background: Theme.border; }
 
                 Text {
                     text: "Vaults";
-                    color: #888888;
-                    font-size: 12px;
+                    color: Theme.text-muted;
+                    font-size: Theme.font-small;
                 }
 
                 for vault in root.vaults : Rectangle {
                     height: 26px;
-                    border-radius: 4px;
-                    background: vault.active ? #333333 : transparent;
+                    border-radius: Theme.radius-sm;
+                    background: vault.active ? Theme.border : transparent;
 
                     HorizontalLayout {
                         padding-left: 6px;
                         padding-right: 4px;
-                        spacing: 4px;
+                        spacing: Theme.space-1;
 
                         Text {
                             text: vault.name;
-                            color: vault.active ? #ffffff : #aaaaaa;
-                            font-size: 11px;
+                            color: vault.active ? Theme.text-strong : Theme.text-secondary;
+                            font-size: Theme.font-meta;
                             vertical-alignment: center;
                             overflow: elide;
                             horizontal-stretch: 1;
@@ -662,8 +668,8 @@ export component AppWindow inherits Window {
 
                             Text {
                                 text: "×";
-                                color: #777777;
-                                font-size: 13px;
+                                color: Theme.text-muted;
+                                font-size: Theme.font-body-small;
                                 horizontal-alignment: center;
                                 vertical-alignment: center;
                             }
@@ -679,12 +685,12 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                Rectangle { height: 1px; background: #333333; }
+                Rectangle { height: 1px; background: Theme.border; }
 
                 Text {
                     text: "Anchors";
-                    color: #888888;
-                    font-size: 12px;
+                    color: Theme.text-muted;
+                    font-size: Theme.font-small;
                 }
 
                 ScrollView {
@@ -695,8 +701,8 @@ export component AppWindow inherits Window {
 
                         for anchor in root.anchors : Rectangle {
                             height: 28px;
-                            border-radius: 4px;
-                            background: anchor.selected ? #333333 : transparent;
+                            border-radius: Theme.radius-sm;
+                            background: anchor.selected ? Theme.border : transparent;
 
                             HorizontalLayout {
                                 padding-left: 6px;
@@ -706,16 +712,16 @@ export component AppWindow inherits Window {
                                 Rectangle {
                                     width: 12px;
                                     height: 12px;
-                                    border-radius: 3px;
+                                    border-radius: Theme.radius-sm;
                                     border-width: 1px;
-                                    border-color: anchor.selected ? #7f6df2 : #555555;
-                                    background: anchor.selected ? #7f6df2 : transparent;
+                                    border-color: anchor.selected ? Theme.accent : Theme.border-strong;
+                                    background: anchor.selected ? Theme.accent : transparent;
                                 }
 
                                 Text {
                                     text: anchor.name;
-                                    color: anchor.selected ? #ffffff : #aaaaaa;
-                                    font-size: 11px;
+                                    color: anchor.selected ? Theme.text-strong : Theme.text-secondary;
+                                    font-size: Theme.font-meta;
                                     vertical-alignment: center;
                                     overflow: elide;
                                     horizontal-stretch: 1;
@@ -742,7 +748,7 @@ export component AppWindow inherits Window {
 
             Rectangle {
                 height: 46px;
-                background: #252526;
+                background: Theme.chrome;
 
                 HorizontalLayout {
                     padding: 10px;
@@ -755,15 +761,15 @@ export component AppWindow inherits Window {
 
                     Text {
                         text: "RAGamuffin";
-                        color: #d4d4d4;
-                        font-weight: 700;
+                        color: Theme.code-text;
+                        font-weight: Theme.weight-bold;
                         vertical-alignment: center;
                     }
 
                     Text {
                         text: root.status;
-                        color: #7f6df2;
-                        font-size: 12px;
+                        color: Theme.accent;
+                        font-size: Theme.font-small;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                         overflow: elide;
@@ -792,7 +798,7 @@ export component AppWindow inherits Window {
 
                 ScrollView {
                     VerticalLayout {
-                        padding: 20px;
+                        padding: Theme.space-5;
                         spacing: 10px;
 
                         for msg in root.messages : MessageView {
@@ -805,10 +811,10 @@ export component AppWindow inherits Window {
 
             Rectangle {
                 height: 72px;
-                background: #252526;
+                background: Theme.chrome;
 
                 HorizontalLayout {
-                    padding: 12px;
+                    padding: Theme.space-3;
                     spacing: 10px;
                     cross-axis-alignment: center;
 

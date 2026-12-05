@@ -83,6 +83,10 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
     (`src/main.rs`) and dispatch them in the `palette-run` handler; the keyboard shortcuts in
     `ui/main.slint` call the same actions. Destructive actions must go through `ClearConfirm`,
     never fire directly.
+12. **Style only through `Theme`.** `ui/theme.slint` holds colors, type scale, spacing, control
+    sizes and radii. No raw hex values or ad-hoc `font-size`/`padding` numbers in components. The
+    Allo font files are imported in `main.slint` and embedded at compile time; changing typeface
+    is a file replacement plus the import/`default-font-family` name.
 
 ## Common tasks
 

@@ -1,4 +1,5 @@
 import { Button, ComboBox, LineEdit, TextEdit } from "std-widgets.slint";
+import { Theme } from "theme.slint";
 
 export component SettingsPanel inherits Rectangle {
     callback close-clicked();
@@ -24,18 +25,18 @@ export component SettingsPanel inherits Rectangle {
 
     width: 100%;
     height: 100%;
-    background: #000000cc;
+    background: Theme.scrim;
 
     Rectangle {
         width: 660px;
         height: 640px;
-        background: #252526;
-        border-radius: 10px;
+        background: Theme.chrome;
+        border-radius: Theme.radius-xl;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
 
         VerticalLayout {
-            padding: 20px;
+            padding: Theme.space-5;
             spacing: 10px;
 
             HorizontalLayout {
@@ -44,8 +45,8 @@ export component SettingsPanel inherits Rectangle {
                 Rectangle {
                     width: 90px;
                     height: 28px;
-                    border-radius: 4px;
-                    background: root.tab == 0 ? #3a3a3a : #2a2a2a;
+                    border-radius: Theme.radius-sm;
+                    background: root.tab == 0 ? Theme.selected : Theme.raised;
 
                     TouchArea {
                         clicked => { root.tab = 0; }
@@ -53,8 +54,8 @@ export component SettingsPanel inherits Rectangle {
 
                     Text {
                         text: "Vault";
-                        color: root.tab == 0 ? #ffffff : #999999;
-                        font-size: 12px;
+                        color: root.tab == 0 ? Theme.text-strong : Theme.text-muted;
+                        font-size: Theme.font-small;
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
@@ -63,8 +64,8 @@ export component SettingsPanel inherits Rectangle {
                 Rectangle {
                     width: 90px;
                     height: 28px;
-                    border-radius: 4px;
-                    background: root.tab == 1 ? #3a3a3a : #2a2a2a;
+                    border-radius: Theme.radius-sm;
+                    background: root.tab == 1 ? Theme.selected : Theme.raised;
 
                     TouchArea {
                         clicked => { root.tab = 1; }
@@ -72,8 +73,8 @@ export component SettingsPanel inherits Rectangle {
 
                     Text {
                         text: "Global";
-                        color: root.tab == 1 ? #ffffff : #999999;
-                        font-size: 12px;
+                        color: root.tab == 1 ? Theme.text-strong : Theme.text-muted;
+                        font-size: Theme.font-small;
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
@@ -82,33 +83,33 @@ export component SettingsPanel inherits Rectangle {
 
             Text {
                 text: root.tab == 0 ? "Vault settings" : "Global settings";
-                color: #ffffff;
-                font-size: 20px;
-                font-weight: 700;
+                color: Theme.text-strong;
+                font-size: Theme.font-title;
+                font-weight: Theme.weight-bold;
             }
 
             Text {
                 text: root.tab == 0 ? root.scope : "Keep-alive and defaults for new vaults";
-                color: #7f6df2;
-                font-size: 12px;
+                color: Theme.accent;
+                font-size: Theme.font-small;
             }
 
             if (root.tab == 0) : VerticalLayout {
                 spacing: 10px;
 
-                Text { text: "Vault or project path"; color: #aaaaaa; font-size: 13px; }
+                Text { text: "Vault or project path"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
                 LineEdit {
                     text <=> root.vault-path;
                     placeholder-text: "D:\\Notes\\MyVault";
                 }
                 Text {
                     text: "Markdown vaults and code folders both work. node_modules, target, dist and lockfiles are skipped.";
-                    color: #777777;
-                    font-size: 11px;
+                    color: Theme.text-muted;
+                    font-size: Theme.font-meta;
                     wrap: word-wrap;
                 }
 
-                Text { text: "System prompt for this vault"; color: #aaaaaa; font-size: 13px; }
+                Text { text: "System prompt for this vault"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
                 TextEdit {
                     height: 120px;
                     text <=> root.system-prompt;
@@ -118,7 +119,7 @@ export component SettingsPanel inherits Rectangle {
                     spacing: 15px;
 
                     VerticalLayout {
-                        Text { text: "Mode"; color: #aaaaaa; font-size: 13px; }
+                        Text { text: "Mode"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
                         ComboBox {
                             width: 130px;
                             model: ["Strict", "Creative"];
@@ -127,7 +128,7 @@ export component SettingsPanel inherits Rectangle {
                     }
 
                     VerticalLayout {
-                        Text { text: "Context window"; color: #aaaaaa; font-size: 13px; }
+                        Text { text: "Context window"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
                         LineEdit {
                             width: 140px;
                             text <=> root.num-ctx;
@@ -143,7 +144,7 @@ export component SettingsPanel inherits Rectangle {
                 spacing: 10px;
 
                 VerticalLayout {
-                    Text { text: "Keep alive (Ollama model residency, shared by every vault)"; color: #aaaaaa; font-size: 13px; }
+                    Text { text: "Keep alive (Ollama model residency, shared by every vault)"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
                     ComboBox {
                         width: 130px;
                         model: ["0", "5m", "15m", "1h", "2h", "24h"];
@@ -151,13 +152,13 @@ export component SettingsPanel inherits Rectangle {
                     }
                 }
 
-                Rectangle { height: 1px; background: #3a3a3a; }
+                Rectangle { height: 1px; background: Theme.selected; }
 
-                Text { text: "Defaults for new vaults"; color: #e6e6e6; font-size: 14px; font-weight: 600; }
+                Text { text: "Defaults for new vaults"; color: Theme.text; font-size: Theme.font-body; font-weight: Theme.weight-semibold; }
                 Text {
                     text: "A vault uses these until you open it and save its own settings. Existing vaults keep their values.";
-                    color: #777777;
-                    font-size: 11px;
+                    color: Theme.text-muted;
+                    font-size: Theme.font-meta;
                     wrap: word-wrap;
                 }
 
@@ -165,7 +166,7 @@ export component SettingsPanel inherits Rectangle {
                     spacing: 15px;
 
                     VerticalLayout {
-                        Text { text: "Model"; color: #aaaaaa; font-size: 13px; }
+                        Text { text: "Model"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
                         ComboBox {
                             width: 220px;
                             model: root.model-options;
@@ -174,7 +175,7 @@ export component SettingsPanel inherits Rectangle {
                     }
 
                     VerticalLayout {
-                        Text { text: "Mode"; color: #aaaaaa; font-size: 13px; }
+                        Text { text: "Mode"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
                         ComboBox {
                             width: 130px;
                             model: ["Strict", "Creative"];
@@ -183,7 +184,7 @@ export component SettingsPanel inherits Rectangle {
                     }
 
                     VerticalLayout {
-                        Text { text: "Context window"; color: #aaaaaa; font-size: 13px; }
+                        Text { text: "Context window"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
                         LineEdit {
                             width: 120px;
                             text <=> root.default-num-ctx;
@@ -194,7 +195,7 @@ export component SettingsPanel inherits Rectangle {
                     Rectangle { horizontal-stretch: 1; }
                 }
 
-                Text { text: "System prompt"; color: #aaaaaa; font-size: 13px; }
+                Text { text: "System prompt"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
                 TextEdit {
                     height: 110px;
                     text <=> root.default-system-prompt;
@@ -202,12 +203,12 @@ export component SettingsPanel inherits Rectangle {
             }
 
             Rectangle { vertical-stretch: 1; }
-            Rectangle { height: 1px; background: #444444; }
+            Rectangle { height: 1px; background: Theme.border-strong; }
 
             HorizontalLayout {
                 spacing: 10px;
                 if (root.tab == 0) : Button {
-                    text: "Reset to defaults";
+                    text: "Reset to global defaults";
                     clicked => { root.reset-vault-clicked(); }
                 }
                 Rectangle { horizontal-stretch: 1; }
