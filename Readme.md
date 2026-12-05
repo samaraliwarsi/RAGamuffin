@@ -84,6 +84,18 @@ cd app
 The default destination is `D:\Apps\Ragamuffin` when a `D:` drive exists, otherwise
 `%LOCALAPPDATA%\Programs\Ragamuffin`; override with `-Destination`.
 
+### Uninstalling
+
+**Installed with the setup:** open **Settings → Apps → Installed apps**, find **RAGamuffin** and
+choose **Uninstall** (or run `unins000.exe` in the install folder). This removes the program and
+its shortcuts.
+
+**Portable zip:** delete the extracted folder.
+
+Neither removes your data: settings and chat history stay in `%LOCALAPPDATA%\Ragamuffin`, and
+each vault keeps its index in `<vault>\.ragamuffin`. Delete those folders by hand if you want a
+clean slate.
+
 ## Usage
 
 1. Start Ollama.
