@@ -33,7 +33,8 @@ target\release\ragamuffin-cli.exe --ask "question"
 ```
 
 Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_DATA_DIR`
-(override AppData for tests), `RAGAMUFFIN_DEMO`, `RAGAMUFFIN_SETTINGS`.
+(override AppData for tests), `RAGAMUFFIN_DEMO`, `RAGAMUFFIN_SETTINGS`, `RAGAMUFFIN_TRACE`
+(startup trace file).
 
 ## Repository map
 
@@ -69,8 +70,9 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
 7. **One index per vault.** `<vault>\.ragamuffin\index.db`; the folder self-ignores for git.
    Never commit an index, never write into a vault except `.ragamuffin`, and never delete user
    notes.
-8. **Single instance.** `acquire_instance_lock()` holds a file lock in AppData; the second
-   process exits. Keep the lock alive for the process lifetime.
+8. **Single instance.** `acquire_instance_lock()` holds a file lock in AppData; a second process
+   focuses the existing window and exits. Keep the lock alive for the process lifetime, and keep
+   the window title in `main.slint` matching `focus_running_window()`.
 9. **CLI is a separate binary** because the release GUI uses the `windows` subsystem and has no
    console. Don't put `println!`-based flows in the GUI binary.
 10. **Settings are global** (AppData), not per vault. Model, `num_ctx`, keep-alive, mode, system

@@ -37,12 +37,12 @@ fn selftest() -> anyhow::Result<()> {
         [],
     )?;
     store.conn.execute(
-        "INSERT INTO chunks(note_id, heading, ord, text, embedding)
-         VALUES(1, '', 0, 'Example note text', X'00000000')",
+        "INSERT INTO chunks(note_id, heading, ord, text, search_text, embedding)
+         VALUES(1, '', 0, 'Example note text', 'Example note text', X'00000000')",
         [],
     )?;
     let found: String = store.conn.query_row(
-        "SELECT text FROM chunks_fts WHERE chunks_fts MATCH 'example'",
+        "SELECT search_text FROM chunks_fts WHERE chunks_fts MATCH 'example' LIMIT 1",
         [],
         |r| r.get(0),
     )?;

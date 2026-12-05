@@ -16,6 +16,7 @@ embeddings. The earlier Python prototype has been removed; this crate is the pro
   indicator, stop generation, copy buttons, anchor sidebar, vault switcher, settings panel.
 - **Persistence:** chat history in the same database; settings in AppData.
 - **Single instance:** a file lock in AppData.
+- **Second launch focuses the running window** instead of silently exiting.
 
 ## Build and run
 
@@ -57,6 +58,7 @@ for background jobs.
 | `RAGAMUFFIN_DATA_DIR` | overrides the AppData directory (portable/testing) |
 | `RAGAMUFFIN_DEMO` | preloads a formatting demo message (development) |
 | `RAGAMUFFIN_SETTINGS` | opens the settings panel at launch (development) |
+| `RAGAMUFFIN_TRACE` | path for startup checkpoints, for diagnosing a silent exit |
 
 ## Data locations
 

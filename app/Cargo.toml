@@ -2,6 +2,7 @@
 name = "ragamuffin"
 version = "0.1.0"
 edition = "2021"
+default-run = "ragamuffin"
 build = "build.rs"
 autobins = false
 
@@ -27,6 +28,7 @@ ureq = { version = "2.12", features = ["json"] }
 sha2 = "0.10"
 ignore = "0.4"
 arboard = "3"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]
 slint-build = "1.19"

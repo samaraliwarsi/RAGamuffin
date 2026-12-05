@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use ragamuffin::{db, indexer, markdown, ollama, paths, retrieve, settings};
+use std::path::PathBuf;
 use slint::{ModelRc, VecModel};
 use std::cell::RefCell;
 use std::path::Path;
@@ -61,21 +62,57 @@ fn vault_name(path: &str) -> String {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    trace("main enter");
     paths::migrate_legacy_location();
+    trace("legacy location done");
     paths::migrate_index_to_vault(&settings::load());
+    trace("index migration done");
     let _instance_guard = match acquire_instance_lock() {
-        Some(handle) => handle,
+        Some(handle) => {
+            trace("lock acquired");
+            handle
+        }
         None => {
-            eprintln!("Ragamuffin is already running; this instance will exit.");
+            trace("lock failed");
+            focus_running_window();
             return Ok(());
         }
     };
+    trace("gui start");
     gui()?;
+    trace("gui returned");
     Ok(())
 }
 
-/// Holds an exclusive lock for the lifetime of the process. A second launch fails
-/// the lock and exits instead of spawning another window (and another GPU-resident model).
+/// Writes startup checkpoints to `<data dir>/startup-trace.log` when `RAGAMUFFIN_TRACE` is set.
+/// Useful when a launch silently exits before the window appears.
+fn trace(message: &str) {
+    let Some(configured) = std::env::var_os("RAGAMUFFIN_TRACE") else {
+        return;
+    };
+    let path = PathBuf::from(configured);
+    let path = if path.is_absolute() {
+        path
+    } else {
+        paths::data_dir().join("startup-trace.log")
+    };
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|delta| delta.as_millis())
+        .unwrap_or(0);
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        use std::io::Write;
+        let _ = writeln!(file, "{stamp} {message}");
+    }
+}
+
+/// Holds an exclusive lock for the lifetime of the process. A second launch fails the lock,
+/// brings the existing window forward and exits instead of spawning another window (and another
+/// GPU-resident model).
 fn acquire_instance_lock() -> Option<std::fs::File> {
     let dir = paths::data_dir();
     let _ = std::fs::create_dir_all(&dir);
@@ -89,6 +126,28 @@ fn acquire_instance_lock() -> Option<std::fs::File> {
     match file.try_lock() {
         Ok(()) => Some(file),
         Err(_) => None,
+    }
+}
+
+/// Restores and focuses the window of an already running instance.
+fn focus_running_window() {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            FindWindowW, SetForegroundWindow, ShowWindow, SW_RESTORE,
+        };
+        let title: Vec<u16> = "RAGamuffin\0".encode_utf16().collect();
+        for _ in 0..20 {
+            let hwnd = unsafe { FindWindowW(std::ptr::null(), title.as_ptr()) };
+            if !hwnd.is_null() {
+                unsafe {
+                    ShowWindow(hwnd, SW_RESTORE);
+                    SetForegroundWindow(hwnd);
+                }
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
     }
 }
 
