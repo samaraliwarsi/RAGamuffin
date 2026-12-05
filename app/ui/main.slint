@@ -1,7 +1,12 @@
-import "fonts/Allo-Regular.otf";
-import "fonts/Allo-Medium.otf";
-import "fonts/Allo-SemiBold.otf";
-import "fonts/Allo-Bold.otf";
+import "fonts/Allo-Thin-Friendly.ttf";
+import "fonts/Allo-Regular-Friendly.ttf";
+import "fonts/Allo-Medium-Friendly.ttf";
+import "fonts/Allo-SemiBold-Friendly.ttf";
+import "fonts/Allo-Bold-Friendly.ttf";
+import "fonts/Allo-ExtraBold-Friendly.ttf";
+import "fonts/Allo-ThinOblique.otf";
+import "fonts/Allo-RegularOblique.otf";
+import "fonts/Allo-BoldOblique.otf";
 import { Theme } from "theme.slint";
 import { AppButton, AppComboBox, AppInput } from "controls.slint";
 import { ScrollView } from "std-widgets.slint";
@@ -60,7 +65,7 @@ component BlockView inherits Rectangle {
             text: block.text;
             color: Theme.text-strong;
             font-size: block.level <= 1 ? 24px : (block.level == 2 ? 20px : 17px);
-            font-weight: Theme.weight-bold;
+            font-weight: block.level <= 1 ? Theme.weight-extrabold : Theme.weight-bold;
             wrap: word-wrap;
         }
 
@@ -225,6 +230,7 @@ component MessageView inherits Rectangle {
             color: Theme.text-muted;
             font-size: Theme.font-body-small;
             font-italic: true;
+            font-weight: Theme.weight-thin;
             animate opacity { duration: 450ms; }
             opacity: root.pulse ? 1.0 : 0.45;
         }
@@ -232,7 +238,8 @@ component MessageView inherits Rectangle {
         if (msg.sources != "") : Text {
             text: "Sources: " + msg.sources;
             color: Theme.accent;
-            font-size: Theme.font-meta;
+            font-size: Theme.font-small;
+            font-weight: Theme.weight-thin;
             wrap: word-wrap;
         }
     }
@@ -584,7 +591,7 @@ export component AppWindow inherits Window {
                     text: "RAGamuffin";
                     color: Theme.code-text;
                     font-size: Theme.font-section;
-                    font-weight: Theme.weight-bold;
+                    font-weight: Theme.weight-extrabold;
                 }
 
                 Text {
@@ -765,7 +772,7 @@ export component AppWindow inherits Window {
                     Text {
                         text: "RAGamuffin";
                         color: Theme.code-text;
-                        font-weight: Theme.weight-bold;
+                        font-weight: Theme.weight-extrabold;
                         vertical-alignment: center;
                     }
 
