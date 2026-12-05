@@ -14,6 +14,9 @@ export component AppButton inherits Rectangle {
     in property <bool> active: false;
     in property <length> button-height: Theme.control-md;
     in property <length> text-size: Theme.font-body-small;
+    in property <image> icon;
+    in property <bool> show-icon: false;
+    in property <bool> icon-only: false;
     callback clicked();
 
     property <bool> is-primary: variant == "primary";
@@ -21,6 +24,15 @@ export component AppButton inherits Rectangle {
     property <bool> is-quiet: variant == "quiet";
     property <bool> is-quiet-danger: variant == "quiet-danger";
     property <bool> hovered: area.has-hover && enabled;
+    property <color> ink-color: !enabled
+        ? Theme.text-faint
+        : is-primary || is-danger
+            ? Theme.text-strong
+            : is-quiet-danger
+                ? Theme.danger
+                : is-quiet
+                    ? (active ? Theme.accent : (hovered ? Theme.text : Theme.text-secondary))
+                    : Theme.text;
 
     height: root.button-height;
     border-radius: Theme.radius-sm;
@@ -61,21 +73,25 @@ export component AppButton inherits Rectangle {
         }
     }
 
-    Text {
-        text: root.text;
-        color: !root.enabled
-            ? Theme.text-faint
-            : root.is-primary || root.is-danger
-                ? Theme.text-strong
-                : root.is-quiet-danger
-                    ? Theme.danger
-                    : root.is-quiet
-                        ? (root.active ? Theme.accent : (root.hovered ? Theme.text : Theme.text-secondary))
-                        : Theme.text;
-        font-size: root.text-size;
-        font-weight: root.is-primary || root.is-danger ? Theme.weight-semibold : Theme.weight-regular;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    HorizontalLayout {
+        alignment: center;
+        spacing: Theme.space-1;
+
+        if (root.show-icon) : Image {
+            source: root.icon;
+            width: 16px;
+            height: 16px;
+            colorize: root.ink-color;
+        }
+
+        if (!root.icon-only) : Text {
+            text: root.text;
+            color: root.ink-color;
+            font-size: root.text-size;
+            font-weight: root.is-primary || root.is-danger ? Theme.weight-semibold : Theme.weight-regular;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
     }
 
     area := TouchArea {
@@ -215,10 +231,11 @@ export component AppComboBox inherits Rectangle {
         overflow: elide;
     }
 
-    Text {
-        text: "⌄";
-        color: root.enabled ? Theme.text-muted : Theme.text-faint;
-        font-size: Theme.font-small;
+    Image {
+        source: @image-url("icons/chevron-down.svg");
+        width: 14px;
+        height: 14px;
+        colorize: root.enabled ? Theme.text-muted : Theme.text-faint;
         x: parent.width - Theme.space-4;
         y: (parent.height - self.height) / 2;
     }

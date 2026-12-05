@@ -91,6 +91,8 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
     `std-widgets` ones.
     Buttons use `variant`: `secondary` (default), `primary`, `danger`, `quiet`, `quiet-danger`;
     disabled state is neutral surface + faint text, not reduced opacity.
+    Icons are Lucide SVGs in `ui/icons/` (ISC), tinted with `colorize` from `Theme`; add new
+    icons there rather than glyphs.
 
 ## Common tasks
 

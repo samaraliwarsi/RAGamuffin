@@ -203,7 +203,9 @@ component MessageView inherits Rectangle {
                 variant: "quiet";
                 button-height: 20px;
                 text-size: Theme.font-meta;
-                width: 52px;
+                show-icon: true;
+                icon: root.copied ? @image-url("icons/check.svg") : @image-url("icons/copy.svg");
+                width: 72px;
                 active: root.copied;
                 clicked => {
                     root.copy-clicked(root.msg.text);
@@ -438,6 +440,8 @@ component ClearConfirm inherits Rectangle {
                     text: "Clear chat";
                     variant: "danger";
                     width: 120px;
+                    show-icon: true;
+                    icon: @image-url("icons/trash.svg");
                     clicked => { root.confirm(); }
                 }
             }
@@ -588,6 +592,8 @@ export component AppWindow inherits Window {
                 AppButton {
                     text: "Commands  ·  Ctrl+P";
                     variant: "secondary";
+                    show-icon: true;
+                    icon: @image-url("icons/command.svg");
                     horizontal-stretch: 1;
                     clicked => { root.palette-requested(); }
                 }
@@ -595,6 +601,8 @@ export component AppWindow inherits Window {
                 AppButton {
                     text: "Vault settings";
                     variant: "secondary";
+                    show-icon: true;
+                    icon: @image-url("icons/settings.svg");
                     horizontal-stretch: 1;
                     clicked => { root.open-settings(0); }
                 }
@@ -602,6 +610,8 @@ export component AppWindow inherits Window {
                 AppButton {
                     text: "Clear chat";
                     variant: "quiet-danger";
+                    show-icon: true;
+                    icon: @image-url("icons/trash.svg");
                     horizontal-stretch: 1;
                     clicked => { root.confirm-clear-open = true; }
                 }
@@ -641,23 +651,14 @@ export component AppWindow inherits Window {
                             horizontal-stretch: 1;
                         }
 
-                        if (!vault.active) : Rectangle {
+                        if (!vault.active) : AppButton {
                             width: 20px;
-                            height: 20px;
-                            border-radius: Theme.radius-sm;
-                            background: remove-area.has-hover ? Theme.danger-soft : transparent;
-
-                            remove-area := TouchArea {
-                                clicked => { root.remove-vault(vault.path); }
-                            }
-
-                            Text {
-                                text: "×";
-                                color: remove-area.has-hover ? Theme.danger : Theme.text-faint;
-                                font-size: Theme.font-body-small;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
+                            button-height: 20px;
+                            variant: "quiet-danger";
+                            show-icon: true;
+                            icon: @image-url("icons/x.svg");
+                            icon-only: true;
+                            clicked => { root.remove-vault(vault.path); }
                         }
                     }
                 }
@@ -701,12 +702,13 @@ export component AppWindow inherits Window {
                                     border-color: anchor.selected ? Theme.accent-fill : Theme.border-strong;
                                     background: anchor.selected ? Theme.accent-fill : transparent;
 
-                                    if (anchor.selected) : Text {
-                                        text: "✓";
-                                        color: Theme.text-strong;
-                                        font-size: Theme.font-tiny;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
+                                    if (anchor.selected) : Image {
+                                        source: @image-url("icons/check.svg");
+                                        width: 10px;
+                                        height: 10px;
+                                        colorize: Theme.text-strong;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
                                     }
                                 }
 
@@ -726,6 +728,8 @@ export component AppWindow inherits Window {
                 AppButton {
                     text: "Hide sidebar";
                     variant: "secondary";
+                    show-icon: true;
+                    icon: @image-url("icons/panel-left-close.svg");
                     horizontal-stretch: 1;
                     clicked => { root.sidebar-open = false; }
                 }
@@ -745,9 +749,12 @@ export component AppWindow inherits Window {
                     spacing: 10px;
 
                     if (!root.sidebar-open) : AppButton {
-                        text: "☰";
+                        text: "";
                         variant: "quiet";
-                        width: 36px;
+                        show-icon: true;
+                        icon: @image-url("icons/panel-left.svg");
+                        icon-only: true;
+                        width: 32px;
                         clicked => { root.sidebar-open = true; }
                     }
 
@@ -779,7 +786,9 @@ export component AppWindow inherits Window {
 
                     AppButton {
                         text: root.is-syncing ? "Syncing…" : "Sync vault";
-                        width: 110px;
+                        width: 120px;
+                        show-icon: true;
+                        icon: @image-url("icons/refresh-cw.svg");
                         enabled: !root.is-syncing;
                         clicked => { root.sync-vault(); }
                     }
@@ -828,6 +837,8 @@ export component AppWindow inherits Window {
                         text: root.is-loading ? "Stop" : "Send";
                         variant: "primary";
                         width: 90px;
+                        show-icon: true;
+                        icon: root.is-loading ? @image-url("icons/square.svg") : @image-url("icons/arrow-up.svg");
                         enabled: root.is-loading || root.current-input != "";
                         clicked => {
                             if (root.is-loading) {

@@ -234,6 +234,10 @@ To change the typeface, replace the four `.otf`/`.ttf` files and update the impo
 A light palette later is a second set of values in `Theme` — every component already reads the
 tokens, so switching means swapping values, not editing components.
 
+Icons are Lucide SVGs (ISC, see `ui/icons/LICENSE`) in `ui/icons/`, tinted through `colorize`
+with the current `Theme` ink color. Buttons take `show-icon`, `icon`, and `icon-only`; the
+combo and selection check use the same assets.
+
 ## Releasing
 
 1. Bump `version` in `Cargo.toml` and rebuild.
