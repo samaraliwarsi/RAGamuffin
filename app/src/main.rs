@@ -279,6 +279,11 @@ fn refresh_vaults(ui: &AppWindow, s: &settings::Settings) {
         })
         .collect();
     ui.set_vaults(ModelRc::from(Rc::new(VecModel::from(entries))));
+    ui.set_vault_name(if s.vault_path.trim().is_empty() {
+        Default::default()
+    } else {
+        vault_name(&s.vault_path).into()
+    });
 }
 
 fn load_messages(db: &Path) -> Vec<UiMsg> {
@@ -644,6 +649,10 @@ fn gui() -> Result<(), slint::PlatformError> {
     let anchors_switch = anchors.clone();
     ui.on_switch_vault(move |path| {
         if let Some(ui) = weak_switch.upgrade() {
+            if ui.get_is_loading() {
+                ui.set_status("Wait for the answer, or press Stop, before switching vaults".into());
+                return;
+            }
             switch_to_vault(
                 &ui,
                 &settings_switch,

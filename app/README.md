@@ -233,10 +233,11 @@ neutral surface + faint text, never an opacity trick.
 Quiet buttons also take `active` (accent text on accent-soft) and `button-height` / `text-size`
 overrides — the message Copy button uses these for its "Copied" state and compact size.
 
-The UI ships with the **Allo** typeface (OFL, see `ui/fonts/OFL.txt`), imported by `main.slint`:
-six upright weights (100, 400–800) plus Thin/Regular/Bold obliques for italics. To change the
-typeface, replace the files and update the imports and `default-font-family`; Slint embeds them
-at compile time (TTF/OTF/TTC only, no system install).
+The UI ships with the **Allo Display** cut (OFL, see `ui/fonts/OFL.txt`), imported by
+`main.slint`: six upright weights (200, 400–800) plus matching obliques for italics. Display
+spacing keeps long chat answers tighter than the roomier text cut. To change the typeface,
+replace the files and update the imports and `default-font-family`; Slint embeds them at compile
+time (TTF/OTF/TTC only, no system install).
 
 The switch lives in **Global settings → Appearance** (Dark / Light / System), applies immediately,
 and is persisted as the top-level `theme` field. System follows the Windows

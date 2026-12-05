@@ -1,12 +1,15 @@
-import "fonts/Allo-Thin-Friendly.ttf";
-import "fonts/Allo-Regular-Friendly.ttf";
-import "fonts/Allo-Medium-Friendly.ttf";
-import "fonts/Allo-SemiBold-Friendly.ttf";
-import "fonts/Allo-Bold-Friendly.ttf";
-import "fonts/Allo-ExtraBold-Friendly.ttf";
-import "fonts/Allo-ThinOblique.otf";
+import "fonts/Allo-ExtraLight-Friendly-Display.ttf";
+import "fonts/Allo-Regular-Friendly-Display.ttf";
+import "fonts/Allo-Medium-Friendly-Display.ttf";
+import "fonts/Allo-SemiBold-Friendly-Display.ttf";
+import "fonts/Allo-Bold-Friendly-Display.ttf";
+import "fonts/Allo-ExtraBold-Friendly-Display.ttf";
+import "fonts/Allo-ExtraLightOblique.otf";
 import "fonts/Allo-RegularOblique.otf";
+import "fonts/Allo-MediumOblique.otf";
+import "fonts/Allo-SemiBoldOblique.otf";
 import "fonts/Allo-BoldOblique.otf";
+import "fonts/Allo-ExtraBoldOblique.otf";
 import { Theme } from "theme.slint";
 import { AppButton, AppComboBox, AppInput, AppScrollView } from "controls.slint";
 
@@ -168,8 +171,15 @@ component BlockView inherits Rectangle {
         }
 
         if (block.kind == "hr") : Rectangle {
-            height: 1px;
-            background: Theme.border;
+            height: 2 * Theme.space-2 + 1px;
+            background: transparent;
+
+            Rectangle {
+                y: Theme.space-2;
+                width: 100%;
+                height: 1px;
+                background: Theme.border;
+            }
         }
 
         if (block.kind == "table") : Rectangle {
@@ -273,7 +283,7 @@ component MessageView inherits Rectangle {
             color: Theme.text-muted;
             font-size: Theme.font-body-small;
             font-italic: true;
-            font-weight: Theme.weight-thin;
+            font-weight: Theme.weight-extralight;
             animate opacity { duration: 450ms; }
             opacity: root.pulse ? 1.0 : 0.45;
         }
@@ -282,7 +292,7 @@ component MessageView inherits Rectangle {
             text: "Sources: " + msg.sources;
             color: Theme.accent;
             font-size: Theme.font-small;
-            font-weight: Theme.weight-thin;
+            font-weight: Theme.weight-extralight;
             wrap: word-wrap;
         }
     }
@@ -339,22 +349,23 @@ component CommandPalette inherits Rectangle {
         border-color: Theme.border-strong;
 
         VerticalLayout {
-            padding: 10px;
+            padding: Theme.space-3;
             spacing: Theme.space-2;
 
             Rectangle {
-                height: 34px;
+                height: Theme.control-lg;
                 border-radius: Theme.radius-md;
                 border-width: 1px;
                 border-color: Theme.border-strong;
                 background: Theme.bg;
 
                 input := TextInput {
-                    x: 8px;
-                    width: parent.width - 16px;
+                    x: Theme.space-2;
+                    width: parent.width - 2 * Theme.space-2;
                     height: parent.height;
                     text <=> root.query;
                     single-line: true;
+                    vertical-alignment: center;
                     font-size: Theme.font-body;
                     color: Theme.text;
 
@@ -543,6 +554,7 @@ export component AppWindow inherits Window {
     in-out property <bool> settings-open: false;
     in-out property <[AnchorFile]> anchors: [];
     in-out property <[VaultEntry]> vaults: [];
+    in-out property <string> vault-name: "";
     in-out property <bool> is-syncing: false;
     in-out property <bool> palette-open: false;
     in-out property <string> palette-query: "";
@@ -656,19 +668,6 @@ export component AppWindow inherits Window {
                 padding: Theme.space-3;
                 spacing: Theme.space-2;
 
-                Text {
-                    text: "RAGamuffin";
-                    color: Theme.code-text;
-                    font-size: Theme.font-section;
-                    font-weight: Theme.weight-extrabold;
-                }
-
-                Text {
-                    text: "v" + root.app-version;
-                    color: Theme.text-faint;
-                    font-size: Theme.font-tiny;
-                }
-
                 AppButton {
                     text: "Commands  ·  Ctrl+P";
                     variant: "secondary";
@@ -712,6 +711,7 @@ export component AppWindow inherits Window {
                         : (vault-area.has-hover ? Theme.hover : transparent);
 
                     vault-area := TouchArea {
+                        enabled: !root.is-loading;
                         clicked => { root.switch-vault(vault.path); }
                     }
 
@@ -848,7 +848,16 @@ export component AppWindow inherits Window {
                     }
 
                     Text {
-                        text: root.status;
+                        text: "v" + root.app-version;
+                        color: Theme.text-faint;
+                        font-size: Theme.font-meta;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: root.vault-name == ""
+                            ? root.status
+                            : root.vault-name + "  ·  " + root.status;
                         color: Theme.accent;
                         font-size: Theme.font-small;
                         vertical-alignment: center;
