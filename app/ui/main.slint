@@ -491,6 +491,7 @@ export component AppWindow inherits Window {
     in-out property <string> mode: "Strict";
     in-out property <string> keep-alive: "5m";
     in-out property <string> num-ctx: "8192";
+    in-out property <string> app-version: "";
 
     callback send-message(string);
     callback stop-generation();
@@ -581,6 +582,12 @@ export component AppWindow inherits Window {
                     color: #d4d4d4;
                     font-size: 16px;
                     font-weight: 700;
+                }
+
+                Text {
+                    text: "v" + root.app-version;
+                    color: #666666;
+                    font-size: 10px;
                 }
 
                 Button {

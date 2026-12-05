@@ -389,6 +389,7 @@ fn gui() -> Result<(), slint::PlatformError> {
     let cancel = Arc::new(AtomicBool::new(false));
 
     sync_settings_to_ui(&ui, &settings.borrow());
+    ui.set_app_version(env!("CARGO_PKG_VERSION").into());
     refresh_vaults(&ui, &settings.borrow());
     load_vault_state(&ui, &messages, &anchors, &settings.borrow());
 
