@@ -160,6 +160,11 @@ fn sync_settings_to_ui(ui: &AppWindow, s: &settings::Settings) {
     ui.set_mode(s.mode.clone().into());
     ui.set_keep_alive(s.keep_alive.clone().into());
     ui.set_num_ctx(s.num_ctx.to_string().into());
+    ui.set_settings_scope(if s.vault_path.trim().is_empty() {
+        "No vault selected — editing defaults".into()
+    } else {
+        format!("For {}", vault_name(&s.vault_path)).into()
+    });
 }
 
 fn set_anchor_model(ui: &AppWindow, anchors: &[(String, bool)]) {
@@ -357,8 +362,7 @@ fn switch_to_vault(
         if path == s.vault_path {
             None
         } else {
-            s.vault_path = path.to_string();
-            settings::remember_vault(&mut s);
+            s.switch_to(path);
             settings::save(&s);
             Some(s.clone())
         }
@@ -473,7 +477,11 @@ fn gui() -> Result<(), slint::PlatformError> {
         let previous_vault = settings_save.borrow().vault_path.clone();
         let saved = {
             let mut s = settings_save.borrow_mut();
-            s.vault_path = path.to_string();
+            let new_path = path.to_string();
+            if !s.vault_path.is_empty() && s.vault_path != new_path {
+                s.store_active_prefs();
+            }
+            s.vault_path = new_path.clone();
             s.system_prompt = prompt.to_string();
             s.mode = mode.to_string();
             s.keep_alive = keepalive.to_string();
@@ -482,7 +490,12 @@ fn gui() -> Result<(), slint::PlatformError> {
                 .parse()
                 .unwrap_or(settings::DEFAULT_NUM_CTX)
                 .clamp(512, 131_072);
-            settings::remember_vault(&mut s);
+            if new_path.is_empty() {
+                s.store_defaults();
+            } else {
+                s.store_active_prefs();
+                settings::remember_vault(&mut s);
+            }
             settings::save(&s);
             s.clone()
         };
@@ -542,6 +555,11 @@ fn gui() -> Result<(), slint::PlatformError> {
     ui.on_model_changed(move |model| {
         let mut s = settings_model.borrow_mut();
         s.model = model.to_string();
+        if s.vault_path.is_empty() {
+            s.store_defaults();
+        } else {
+            s.store_active_prefs();
+        }
         settings::save(&s);
     });
 

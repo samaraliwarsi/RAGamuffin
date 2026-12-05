@@ -136,6 +136,8 @@ triggers. `notes` tracks path/title/hash/mtime; `messages` stores the chat histo
 
 ## Settings
 
+Prompt, mode, keep-alive, context window and model are **per vault**. The settings panel is
+scoped to the active vault (it says "For <vault>"), and switching vaults swaps those values.
 `%LOCALAPPDATA%\Ragamuffin\settings.json`, written on change:
 
 ```json
@@ -146,9 +148,18 @@ triggers. `notes` tracks path/title/hash/mtime; `messages` stores the chat histo
   "mode": "Strict",
   "system_prompt": "You are an expert lore keeper ...",
   "vault_path": "D:\\Notes\\MyVault",
-  "known_vaults": ["D:\\Notes\\MyVault"]
+  "known_vaults": ["D:\\Notes\\MyVault", "D:\\Code\\Site"],
+  "defaults": { "model": "gemma4:26b", "num_ctx": 8192, "keep_alive": "5m", "mode": "Strict", "system_prompt": "..." },
+  "vaults": {
+    "D:\\Notes\\MyVault": { "model": "gemma4:26b", "num_ctx": 8192, "keep_alive": "5m", "mode": "Strict", "system_prompt": "..." },
+    "D:\\Code\\Site": { "model": "qwen2.5-coder:14b", "num_ctx": 16384, "keep_alive": "15m", "mode": "Strict", "system_prompt": "Code assistant ..." }
+  }
 }
 ```
+
+The flat fields are the active vault's values; `vaults` stores each vault's saved preferences and
+`defaults` is what an unseen vault starts from. Files written before per-vault settings are
+migrated on load: their flat values become `defaults`.
 
 The header model list is static in `ui/main.slint` (`model-options`) because replacing a Slint
 `ComboBox` model after startup resets its selection (slint-ui/slint#11970). Add entries there

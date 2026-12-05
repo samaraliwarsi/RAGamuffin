@@ -493,6 +493,7 @@ export component AppWindow inherits Window {
     in-out property <string> keep-alive: "5m";
     in-out property <string> num-ctx: "8192";
     in-out property <string> app-version: "";
+    in-out property <string> settings-scope: "";
 
     callback send-message(string);
     callback stop-generation();
@@ -833,6 +834,7 @@ export component AppWindow inherits Window {
 
     SettingsPanel {
         visible: root.settings-open;
+        scope: root.settings-scope;
         vault-path <=> root.vault-path;
         system-prompt <=> root.system-prompt;
         mode <=> root.mode;

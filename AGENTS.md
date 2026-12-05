@@ -75,8 +75,10 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
    the window title in `main.slint` matching `focus_running_window()`.
 9. **CLI is a separate binary** because the release GUI uses the `windows` subsystem and has no
    console. Don't put `println!`-based flows in the GUI binary.
-10. **Settings are global** (AppData), not per vault. Model, `num_ctx`, keep-alive, mode, system
-    prompt and the vault list apply everywhere.
+10. **Preferences are per vault.** Model, `num_ctx`, keep-alive, mode and system prompt live in
+    `settings.json` under `vaults` (flat fields mirror the active vault; `defaults` seeds new
+    vaults). Switch through `Settings::switch_to` / `store_active_prefs` so nothing leaks between
+    vaults.
 11. **Command palette actions come from one table.** Add entries in `palette_commands()`
     (`src/main.rs`) and dispatch them in the `palette-run` handler; the keyboard shortcuts in
     `ui/main.slint` call the same actions. Destructive actions must go through `ClearConfirm`,
