@@ -175,6 +175,12 @@ export component SettingsPanel inherits Rectangle {
                         variant: root.theme-mode == "light" ? "primary" : "secondary";
                         clicked => { root.theme-selected("light"); }
                     }
+                    AppButton {
+                        text: "System";
+                        width: 90px;
+                        variant: root.theme-mode == "system" ? "primary" : "secondary";
+                        clicked => { root.theme-selected("system"); }
+                    }
                 }
 
                 Rectangle { height: 1px; background: Theme.selected; }

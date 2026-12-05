@@ -24,7 +24,8 @@ The app is a single native Windows binary (Rust + Slint) that talks to a local O
 - **Settings:** model picker, context window, keep-alive, Strict/Creative, system prompt.
 - **Per-vault settings:** prompt, mode, context window and model follow the vault you are in,
   while keep-alive and the defaults for new vaults live in Global settings.
-- **Dark and light appearance:** switch in Global settings, applied instantly and remembered.
+- **Dark, light or System appearance:** switch in Global settings, applied instantly and
+  remembered; System follows the Windows app theme.
 - **Persistent history, stop generation, copy any message, single instance.**
 - **Keyboard-first:** `Ctrl+P` command palette, `Ctrl+B` sidebar, `Ctrl+,` settings,
   `Ctrl+Shift+C` copy the last answer.

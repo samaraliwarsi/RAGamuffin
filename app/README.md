@@ -235,9 +235,10 @@ six upright weights (100, 400–800) plus Thin/Regular/Bold obliques for italics
 typeface, replace the files and update the imports and `default-font-family`; Slint embeds them
 at compile time (TTF/OTF/TTC only, no system install).
 
-The switch lives in **Global settings → Appearance** (Dark / Light), applies immediately, and is
-persisted as the top-level `theme` field. Components read tokens only, so adding another palette
-means adding values to `Theme`, not touching components.
+The switch lives in **Global settings → Appearance** (Dark / Light / System), applies immediately,
+and is persisted as the top-level `theme` field. System follows the Windows
+`AppsUseLightTheme` value and is re-checked every two seconds. Components read tokens only, so
+adding another palette means adding values to `Theme`, not touching components.
 
 The native Windows title bar follows the same setting through the DWM immersive dark-mode
 attribute (Windows 10 1809+); no custom window chrome is drawn.

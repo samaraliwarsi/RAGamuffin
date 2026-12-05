@@ -175,7 +175,47 @@ fn sync_settings_to_ui(ui: &AppWindow, s: &settings::Settings) {
 
 fn apply_theme(ui: &AppWindow, mode: &str) {
     ui.global::<Theme>()
-        .set_light(mode.eq_ignore_ascii_case("light"));
+        .set_light(theme_is_light(mode));
+}
+
+fn theme_is_light(mode: &str) -> bool {
+    match mode.to_ascii_lowercase().as_str() {
+        "light" => true,
+        "dark" => false,
+        _ => system_uses_light(),
+    }
+}
+
+#[cfg(windows)]
+fn system_uses_light() -> bool {
+    use windows_sys::Win32::System::Registry::{
+        RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD,
+    };
+
+    let subkey: Vec<u16> =
+        "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize\0"
+            .encode_utf16()
+            .collect();
+    let value: Vec<u16> = "AppsUseLightTheme\0".encode_utf16().collect();
+    let mut data: u32 = 0;
+    let mut size = std::mem::size_of::<u32>() as u32;
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            subkey.as_ptr(),
+            value.as_ptr(),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            &mut data as *mut u32 as *mut std::ffi::c_void,
+            &mut size,
+        )
+    };
+    status == 0 && data != 0
+}
+
+#[cfg(not(windows))]
+fn system_uses_light() -> bool {
+    false
 }
 
 fn apply_native_titlebar(light: bool) {
@@ -433,7 +473,7 @@ fn gui() -> Result<(), slint::PlatformError> {
 
     sync_settings_to_ui(&ui, &settings.borrow());
     apply_theme(&ui, &settings.borrow().theme);
-    let light = settings.borrow().theme.eq_ignore_ascii_case("light");
+    let light = theme_is_light(&settings.borrow().theme);
     slint::Timer::single_shot(std::time::Duration::from_millis(400), move || {
         apply_native_titlebar(light);
     });
@@ -850,10 +890,39 @@ fn gui() -> Result<(), slint::PlatformError> {
                 settings::save(&s);
             }
             apply_theme(&ui, &mode);
-            apply_native_titlebar(mode.eq_ignore_ascii_case("light"));
+            apply_native_titlebar(theme_is_light(&mode));
             ui.set_theme_mode(mode.into());
         }
     });
+
+    let weak_system = ui.as_weak();
+    let settings_system = settings.clone();
+    let last_light = Rc::new(std::cell::Cell::new(theme_is_light(
+        &settings.borrow().theme,
+    )));
+    let system_timer = slint::Timer::default();
+    system_timer.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_secs(2),
+        move || {
+            if !settings_system
+                .borrow()
+                .theme
+                .eq_ignore_ascii_case("system")
+            {
+                return;
+            }
+            let light = system_uses_light();
+            if last_light.get() == light {
+                return;
+            }
+            last_light.set(light);
+            if let Some(ui) = weak_system.upgrade() {
+                ui.global::<Theme>().set_light(light);
+                apply_native_titlebar(light);
+            }
+        },
+    );
 
     if let Some(value) = std::env::var_os("RAGAMUFFIN_SETTINGS") {
         let tab = if value == "global" { 1 } else { 0 };
