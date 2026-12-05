@@ -222,6 +222,9 @@ components in `ui/controls.slint` (`AppButton`, `AppInput`, `AppTextArea`, `AppC
 `AppScrollView`) built on those tokens — keep using them instead of the default `std-widgets`
 equivalents so hover, focus and disabled states stay consistent.
 
+The settings panel uses `SectionLabel`, `FieldLabel` and `HintText` with a 4px label-to-control
+gap and 16px between groups, so both tabs share one type scale.
+
 `AppButton` has five variants: `secondary` (default surface + border), `primary` (accent fill),
 `danger` (solid red), `quiet` (borderless row, for icon-like actions) and `quiet-danger`
 (outlined red, used for Clear chat in the sidebar). Disabled buttons always fall back to the
