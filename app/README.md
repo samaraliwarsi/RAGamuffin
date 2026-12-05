@@ -11,6 +11,8 @@ embeddings. The earlier Python prototype has been removed; this crate is the pro
 
 ![Global settings](global-settings-check.png)
 
+![Light appearance](light-check.png)
+
 ## Features
 
 - **Hybrid retrieval:** SQLite FTS5 BM25 plus embedding cosine, fused with Reciprocal Rank
@@ -152,6 +154,7 @@ vaults swaps the vault values only.
   "keep_alive": "5m",
   "mode": "Strict",
   "system_prompt": "You are an expert lore keeper ...",
+  "theme": "dark",
   "vault_path": "D:\\Notes\\MyVault",
   "known_vaults": ["D:\\Notes\\MyVault", "D:\\Code\\Site"],
   "defaults": { "model": "gemma4:26b", "num_ctx": 8192, "mode": "Strict", "system_prompt": "..." },
@@ -231,8 +234,9 @@ The UI ships with the **Allo** typeface (OFL, see `ui/fonts/OFL.txt`), imported 
 To change the typeface, replace the four `.otf`/`.ttf` files and update the imports and
 `default-font-family`; Slint embeds them at compile time (TTF/OTF/TTC only, no system install).
 
-A light palette later is a second set of values in `Theme` — every component already reads the
-tokens, so switching means swapping values, not editing components.
+The switch lives in **Global settings → Appearance** (Dark / Light), applies immediately, and is
+persisted as the top-level `theme` field. Components read tokens only, so adding another palette
+means adding values to `Theme`, not touching components.
 
 Icons are Lucide SVGs (ISC, see `ui/icons/LICENSE`) in `ui/icons/`, tinted through `colorize`
 with the current `Theme` ink color. Buttons take `show-icon`, `icon`, and `icon-only`; the

@@ -1,41 +1,43 @@
 // Design tokens. One place for surfaces, text, accent, type scale, spacing and radii.
-// A light palette later is a second set of values swapped here (or by a theme-enumeration
-// property); components must not use raw hex values or magic sizes.
+// `light` is the only switch: every component reads these values, so toggling it re-themes
+// the whole UI without touching component code.
 export global Theme {
+    in-out property <bool> light: false;
+
     // Surfaces
-    out property <color> bg: #1e1e1e;
-    out property <color> surface: #232323;
-    out property <color> chrome: #252526;
-    out property <color> raised: #2a2a2a;
-    out property <color> user-bubble: #2b2b2b;
-    out property <color> hover: #2f2f2f;
-    out property <color> selected: #3a3a3a;
-    out property <color> border: #333333;
-    out property <color> border-strong: #3d3d3d;
-    out property <color> code-bg: #262626;
-    out property <color> table-bg: #202020;
-    out property <color> scrim: #000000cc;
+    out property <color> bg: light ? #f6f6f8 : #1e1e1e;
+    out property <color> surface: light ? #ffffff : #232323;
+    out property <color> chrome: light ? #f1f1f4 : #252526;
+    out property <color> raised: light ? #ececef : #2a2a2a;
+    out property <color> user-bubble: light ? #eceafd : #2b2b2b;
+    out property <color> hover: light ? #e6e6ea : #2f2f2f;
+    out property <color> selected: light ? #dcdce3 : #3a3a3a;
+    out property <color> border: light ? #e2e2e7 : #333333;
+    out property <color> border-strong: light ? #c9c9d2 : #3d3d3d;
+    out property <color> code-bg: light ? #f0f0f3 : #262626;
+    out property <color> table-bg: light ? #fafafb : #202020;
+    out property <color> scrim: light ? #00000066 : #000000cc;
 
     // Text
-    out property <color> text-strong: #ffffff;
-    out property <color> text: #e6e6e6;
-    out property <color> text-secondary: #b0b0b0;
-    out property <color> text-muted: #808080;
-    out property <color> text-faint: #666666;
-    out property <color> code-text: #d4d4d4;
+    out property <color> text-strong: light ? #121214 : #ffffff;
+    out property <color> text: light ? #26262b : #e6e6e6;
+    out property <color> text-secondary: light ? #5d5d68 : #b0b0b0;
+    out property <color> text-muted: light ? #7a7a84 : #808080;
+    out property <color> text-faint: light ? #9a9aa3 : #666666;
+    out property <color> code-text: light ? #2e2e35 : #d4d4d4;
 
     // Accent and semantics
-    out property <color> accent: #9c8cff;
-    out property <color> accent-fill: #6f5cf0;
-    out property <color> accent-fill-hover: #8a78ff;
-    out property <color> accent-soft: #2a2440;
-    out property <color> success: #2dd4bf;
-    out property <color> warning: #e6b35a;
-    out property <color> danger: #e57373;
-    out property <color> danger-fill: #bd2f26;
-    out property <color> danger-hover: #d33b30;
-    out property <color> danger-soft: #3d1f1d;
-    out property <color> danger-border: #7a2a2a;
+    out property <color> accent: light ? #5b47d4 : #9c8cff;
+    out property <color> accent-fill: light ? #6f5cf0 : #6f5cf0;
+    out property <color> accent-fill-hover: light ? #5b47d4 : #8a78ff;
+    out property <color> accent-soft: light ? #e9e4ff : #2a2440;
+    out property <color> success: light ? #0f766e : #2dd4bf;
+    out property <color> warning: light ? #a16207 : #e6b35a;
+    out property <color> danger: light ? #b3261e : #e57373;
+    out property <color> danger-fill: light ? #b3261e : #bd2f26;
+    out property <color> danger-hover: light ? #d33b30 : #d33b30;
+    out property <color> danger-soft: light ? #f7e4e2 : #3d1f1d;
+    out property <color> danger-border: light ? #d9a3a0 : #7a2a2a;
 
     // Type scale
     out property <length> font-tiny: 10px;

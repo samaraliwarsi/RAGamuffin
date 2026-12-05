@@ -9,6 +9,8 @@ export component SettingsPanel inherits Rectangle {
 
     in property <[string]> model-options: [];
     in property <string> scope: "";
+    in-out property <string> theme-mode: "dark";
+    callback theme-selected(string);
 
     in-out property <int> tab: 0;
     in-out property <string> vault-path: "";
@@ -157,6 +159,25 @@ export component SettingsPanel inherits Rectangle {
             if (root.tab == 1) : VerticalLayout {
                 vertical-stretch: 0;
                 spacing: 10px;
+
+                Text { text: "Appearance"; color: Theme.text; font-size: Theme.font-body; font-weight: Theme.weight-semibold; }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    AppButton {
+                        text: "Dark";
+                        width: 90px;
+                        variant: root.theme-mode == "dark" ? "primary" : "secondary";
+                        clicked => { root.theme-selected("dark"); }
+                    }
+                    AppButton {
+                        text: "Light";
+                        width: 90px;
+                        variant: root.theme-mode == "light" ? "primary" : "secondary";
+                        clicked => { root.theme-selected("light"); }
+                    }
+                }
+
+                Rectangle { height: 1px; background: Theme.selected; }
 
                 VerticalLayout {
                     Text { text: "Keep alive (Ollama model residency, shared by every vault)"; color: Theme.text-secondary; font-size: Theme.font-body-small; }

@@ -5,6 +5,8 @@ import "fonts/Allo-Bold.otf";
 import { Theme } from "theme.slint";
 import { AppButton, AppComboBox, AppInput } from "controls.slint";
 import { ScrollView } from "std-widgets.slint";
+
+export { Theme }
 import { SettingsPanel } from "settings-panel.slint";
 
 export struct TableRow {
@@ -489,6 +491,7 @@ export component AppWindow inherits Window {
     in-out property <string> default-num-ctx: "8192";
     in-out property <string> default-mode: "Strict";
     in-out property <string> default-system-prompt: "";
+    in-out property <string> theme-mode: "dark";
 
     callback send-message(string);
     callback stop-generation();
@@ -498,6 +501,7 @@ export component AppWindow inherits Window {
     callback save-vault-settings(string, string, string, string);
     callback save-global-settings(string, string, string, string, string);
     callback reset-vault-settings();
+    callback theme-selected(string);
     callback toggle-anchor(string);
     callback switch-vault(string);
     callback remove-vault(string);
@@ -867,6 +871,7 @@ export component AppWindow inherits Window {
         default-num-ctx <=> root.default-num-ctx;
         default-mode <=> root.default-mode;
         default-system-prompt <=> root.default-system-prompt;
+        theme-mode <=> root.theme-mode;
 
         close-clicked => { root.settings-open = false; }
         save-vault-clicked(path, prompt, mode, nctx) => {
@@ -877,6 +882,9 @@ export component AppWindow inherits Window {
         }
         reset-vault-clicked => {
             root.reset-vault-settings();
+        }
+        theme-selected(mode) => {
+            root.theme-selected(mode);
         }
     }
 

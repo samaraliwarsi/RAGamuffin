@@ -2,7 +2,7 @@
 
 use ragamuffin::{db, indexer, markdown, ollama, paths, retrieve, settings};
 use std::path::PathBuf;
-use slint::{ModelRc, VecModel};
+use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
@@ -155,6 +155,7 @@ fn focus_running_window() {
 
 fn sync_settings_to_ui(ui: &AppWindow, s: &settings::Settings) {
     ui.set_model(s.model.clone().into());
+    ui.set_theme_mode(s.theme.clone().into());
     ui.set_vault_path(s.vault_path.clone().into());
     ui.set_system_prompt(s.system_prompt.clone().into());
     ui.set_mode(s.mode.clone().into());
@@ -170,6 +171,11 @@ fn sync_settings_to_ui(ui: &AppWindow, s: &settings::Settings) {
     } else {
         format!("For {}", vault_name(&s.vault_path)).into()
     });
+}
+
+fn apply_theme(ui: &AppWindow, mode: &str) {
+    ui.global::<Theme>()
+        .set_light(mode.eq_ignore_ascii_case("light"));
 }
 
 fn set_anchor_model(ui: &AppWindow, anchors: &[(String, bool)]) {
@@ -403,6 +409,7 @@ fn gui() -> Result<(), slint::PlatformError> {
     let cancel = Arc::new(AtomicBool::new(false));
 
     sync_settings_to_ui(&ui, &settings.borrow());
+    apply_theme(&ui, &settings.borrow().theme);
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
     refresh_vaults(&ui, &settings.borrow());
     load_vault_state(&ui, &messages, &anchors, &settings.borrow());
@@ -802,6 +809,21 @@ fn gui() -> Result<(), slint::PlatformError> {
     ui.on_copy_last(move || {
         if let Some(ui) = weak_copy_last.upgrade() {
             copy_last_answer(&ui, &messages_copy.borrow());
+        }
+    });
+
+    let weak_theme = ui.as_weak();
+    let settings_theme = settings.clone();
+    ui.on_theme_selected(move |mode| {
+        if let Some(ui) = weak_theme.upgrade() {
+            let mode = mode.to_string();
+            {
+                let mut s = settings_theme.borrow_mut();
+                s.theme = mode.clone();
+                settings::save(&s);
+            }
+            apply_theme(&ui, &mode);
+            ui.set_theme_mode(mode.into());
         }
     });
 

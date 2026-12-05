@@ -96,7 +96,8 @@ Ollama for chat and embeddings.
 - `ClearConfirm` is the destructive-action sheet; both the sidebar button and the palette route
   to it instead of clearing immediately.
 - `theme.slint` is a `Theme` global with the color/type/spacing tokens; `ui/fonts/` holds the
-  embedded Allo faces. Components must consume tokens rather than raw values.
+  embedded Allo faces. `Theme.light` selects the light palette; components must consume tokens
+  rather than raw values.
 - Copy buttons use `arboard`; stop generation uses an `AtomicBool` checked by the stream loop;
   the instance lock is an exclusive file lock in AppData.
 

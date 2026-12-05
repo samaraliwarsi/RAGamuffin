@@ -93,6 +93,9 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
     disabled state is neutral surface + faint text, not reduced opacity.
     Icons are Lucide SVGs in `ui/icons/` (ISC), tinted with `colorize` from `Theme`; add new
     icons there rather than glyphs.
+13. **Appearance is global.** `settings.theme` (`dark`/`light`) drives `Theme.light`; the switch
+    lives in Global settings → Appearance and applies immediately. Never branch on the theme in
+    components — they must read tokens only.
 
 ## Common tasks
 

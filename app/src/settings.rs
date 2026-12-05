@@ -38,6 +38,8 @@ pub struct Settings {
     pub system_prompt: String,
     #[serde(default = "default_vault")]
     pub vault_path: String,
+    #[serde(default = "default_theme")]
+    pub theme: String,
     #[serde(default)]
     pub known_vaults: Vec<String>,
     /// Baseline for vaults without saved preferences. Missing in files written before
@@ -72,6 +74,10 @@ fn default_vault() -> String {
     DEFAULT_VAULT.to_string()
 }
 
+fn default_theme() -> String {
+    "dark".to_string()
+}
+
 impl Default for Settings {
     fn default() -> Self {
         let mut settings = Self {
@@ -81,6 +87,7 @@ impl Default for Settings {
             mode: default_mode(),
             system_prompt: default_system_prompt(),
             vault_path: default_vault(),
+            theme: default_theme(),
             known_vaults: Vec::new(),
             defaults: None,
             vaults: HashMap::new(),
@@ -184,6 +191,9 @@ pub fn temperature(mode: &str) -> f32 {
 
 /// Keeps the current vault in the switcher list.
 pub fn remember_vault(settings: &mut Settings) {
+    if settings.vault_path.is_empty() {
+        return;
+    }
     if !settings
         .known_vaults
         .iter()
