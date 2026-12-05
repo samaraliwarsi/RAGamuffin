@@ -1,0 +1,38 @@
+[package]
+name = "ragamuffin"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+autobins = false
+
+[lib]
+name = "ragamuffin"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ragamuffin"
+path = "src/main.rs"
+
+[[bin]]
+name = "ragamuffin-cli"
+path = "src/bin/cli.rs"
+
+[dependencies]
+slint = "1.19"
+anyhow = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2.12", features = ["json"] }
+sha2 = "0.10"
+ignore = "0.4"
+arboard = "3"
+
+[build-dependencies]
+slint-build = "1.19"
+
+[profile.dev]
+debug = 0
+
+[profile.dev.package."*"]
+opt-level = 1

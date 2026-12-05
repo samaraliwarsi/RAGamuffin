@@ -1,0 +1,109 @@
+import { Button, ComboBox, LineEdit, TextEdit } from "std-widgets.slint";
+
+export component SettingsPanel inherits Rectangle {
+    callback close-clicked();
+    callback save-clicked(string, string, string, string, string);
+
+    in-out property <string> vault-path: "";
+    in-out property <string> system-prompt: "";
+    in-out property <string> mode: "Strict";
+    in-out property <string> keep-alive: "5m";
+    in-out property <string> num-ctx: "8192";
+
+    width: 100%;
+    height: 100%;
+    background: #000000cc;
+
+    Rectangle {
+        width: 640px;
+        height: 600px;
+        background: #252526;
+        border-radius: 10px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 10px;
+
+            Text {
+                text: "Settings";
+                color: #ffffff;
+                font-size: 20px;
+                font-weight: 700;
+            }
+
+            Text { text: "Vault or project path"; color: #aaaaaa; font-size: 13px; }
+            LineEdit {
+                text <=> root.vault-path;
+                placeholder-text: "D:\\Notes\\MyVault";
+            }
+            Text {
+                text: "Markdown vaults and code folders both work. node_modules, target, dist and lockfiles are skipped.";
+                color: #777777;
+                font-size: 11px;
+                wrap: word-wrap;
+            }
+
+            Text { text: "System prompt"; color: #aaaaaa; font-size: 13px; }
+            TextEdit {
+                height: 120px;
+                text <=> root.system-prompt;
+            }
+
+            HorizontalLayout {
+                spacing: 15px;
+
+                VerticalLayout {
+                    Text { text: "Mode"; color: #aaaaaa; font-size: 13px; }
+                    ComboBox {
+                        width: 130px;
+                        model: ["Strict", "Creative"];
+                        current-value <=> root.mode;
+                    }
+                }
+
+                VerticalLayout {
+                    Text { text: "Keep alive"; color: #aaaaaa; font-size: 13px; }
+                    ComboBox {
+                        width: 130px;
+                        model: ["0", "5m", "15m", "1h", "2h", "24h"];
+                        current-value <=> root.keep-alive;
+                    }
+                }
+
+                VerticalLayout {
+                    Text { text: "Context window"; color: #aaaaaa; font-size: 13px; }
+                    LineEdit {
+                        width: 140px;
+                        text <=> root.num-ctx;
+                        input-type: number;
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: #444444; }
+
+            HorizontalLayout {
+                spacing: 10px;
+                Button {
+                    text: "Save";
+                    clicked => {
+                        root.save-clicked(
+                            root.vault-path,
+                            root.system-prompt,
+                            root.mode,
+                            root.keep-alive,
+                            root.num-ctx);
+                    }
+                }
+                Button {
+                    text: "Close";
+                    clicked => { root.close-clicked(); }
+                }
+            }
+
+            Rectangle { }
+        }
+    }
+}

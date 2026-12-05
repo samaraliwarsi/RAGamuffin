@@ -1,0 +1,120 @@
+# RAGamuffin
+
+A local, privacy-first RAG desktop application for querying notes and code with a local model.
+Built for novelists and worldbuilders first, but it also indexes source repositories for code
+search. Nothing leaves your machine.
+
+The app is a single native Windows binary (Rust + Slint) that talks to a local Ollama server.
+
+## Features
+
+- **True local execution:** Ollama for chat generation and embeddings.
+- **Hybrid retrieval:** SQLite FTS5 (BM25) plus embedding cosine similarity, fused with
+  Reciprocal Rank Fusion. Proper nouns and rare names are found lexically, prose semantically.
+- **Markdown vaults and code repositories:** Markdown is split by heading; source files are
+  chunked at symbol boundaries with identifier-aware keyword search (`getUserById` matches
+  `user`).
+- **Per-vault index:** `<vault>\.ragamuffin\index.db`, ignored by git automatically, so projects
+  can never mix. Switch vaults from the sidebar.
+- **Per-vault excludes:** a `.ragamuffinignore` file (gitignore syntax) plus any `.gitignore`
+  files already in the repository.
+- **Native Markdown:** headings, lists, quotes, fenced code blocks and tables, rendered without
+  a webview.
+- **Anchors:** force specific notes into the context window.
+- **Settings:** model picker, context window, keep-alive, Strict/Creative, system prompt.
+- **Persistent history, stop generation, copy any message, single instance.**
+- **Lightweight:** about 80 MB working set and a 20 MB binary.
+
+## Prerequisites
+
+1. [Ollama](https://ollama.com/) installed and running.
+2. Pull the embedding model and a chat model:
+   ```bash
+   ollama pull nomic-embed-text
+   ollama pull gemma4:26b
+   ```
+   Any chat model you have pulled works; pick it in Settings.
+3. Windows 10/11 x64 for the prebuilt binary.
+
+## Install
+
+Prebuilt (portable):
+
+```text
+unzip Ragamuffin-0.1.0-win64.zip
+ragamuffin.exe
+```
+
+From source:
+
+```bash
+cd app
+cargo build --release
+```
+
+That produces `app\target\release\ragamuffin.exe` (GUI) and `ragamuffin-cli.exe` (indexing and
+command-line queries).
+
+Or install it with Desktop and Start Menu shortcuts:
+
+```powershell
+cd app
+.\install.ps1
+```
+
+The default destination is `D:\Apps\Ragamuffin` when a `D:` drive exists, otherwise
+`%LOCALAPPDATA%\Programs\Ragamuffin`; override with `-Destination`.
+
+## Usage
+
+1. Start Ollama.
+2. Launch `ragamuffin.exe`.
+3. Open **Settings**, set the vault or project path, and **Save**.
+4. Press **Sync vault** to build the index.
+5. Ask questions. Toggle anchors in the sidebar to force notes into context.
+
+## Excluding files
+
+Create `.ragamuffinignore` in the vault root using gitignore syntax:
+
+```text
+screenplay.css
+*.css
+!theme.css
+```
+
+`.gitignore` files are respected too. `.ragamuffinignore` takes precedence, so it can exclude
+something git tracks (like an Obsidian render stylesheet) or re-include something git ignores.
+Hidden entries (names starting with `.`, plus the Windows hidden attribute) are skipped. Ignored
+or deleted files are removed from the index on the next Sync. See
+[app/README.md](app/README.md) for the full precedence rules.
+
+## Where data lives
+
+- Settings and the single-instance lock: `%LOCALAPPDATA%\Ragamuffin`
+- Index for each vault: `<vault>\.ragamuffin\index.db` (SQLite)
+
+The index is local and not part of the repository. Do not let Obsidian Sync, iCloud, OneDrive or
+Dropbox sync `.ragamuffin`; a live SQLite file replicated by a file-sync service can corrupt.
+
+## Development
+
+```bash
+cd app
+cargo test
+cargo build --release
+```
+
+`cargo test` also runs repository checks (documentation code blocks, no private data in git).
+CI builds and tests on Windows.
+
+## Documentation
+
+- [architecture.md](architecture.md) - modules, data flow, storage, Slint workarounds
+- [AGENTS.md](AGENTS.md) - conventions for AI agents and contributors working on the code
+- [app/README.md](app/README.md) - build, CLI, chunking and packaging details
+- [SECURITY.md](SECURITY.md) - local-only guarantees and data locations
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

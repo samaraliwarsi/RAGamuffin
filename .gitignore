@@ -1,0 +1,11 @@
+# Build output
+/app/target/
+/app/data/
+dist/
+build/
+
+# Tooling and local state
+.dsh-code-index/
+.aider*
+ragamuffin_workspace_vscode.code-workspace
+.env

@@ -1,0 +1,105 @@
+# Agent guide
+
+RAGamuffin is a native Windows desktop RAG application: Rust + Slint, SQLite (FTS5), Ollama.
+The earlier Python prototype has been removed. This file lists the conventions that are easy to
+break when changing the code.
+
+Read in this order: [architecture.md](architecture.md), [app/README.md](app/README.md), then this
+file.
+
+## Commands
+
+```bash
+cd app
+cargo build
+cargo test
+cargo build --release
+cargo run
+```
+
+```powershell
+cd app
+.\package.ps1   # portable zip in ..\dist
+.\install.ps1   # build, copy to D:\Apps (or %LOCALAPPDATA%\Programs), shortcuts + icon
+```
+
+CLI, for indexing and headless queries:
+
+```bash
+target\release\ragamuffin-cli.exe --selftest
+target\release\ragamuffin-cli.exe --index
+target\release\ragamuffin-cli.exe --stats
+target\release\ragamuffin-cli.exe --ask "question"
+```
+
+Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_DATA_DIR`
+(override AppData for tests), `RAGAMUFFIN_DEMO`, `RAGAMUFFIN_SETTINGS`.
+
+## Repository map
+
+- `app/` - the product. `src/main.rs` is the GUI, `src/bin/cli.rs` the CLI, `src/lib.rs` the
+  shared library. `src/db.rs` (schema), `src/indexer.rs` (walk + chunking), `src/retrieve.rs`
+  (hybrid search), `src/ollama.rs` (HTTP), `src/markdown.rs` (chat blocks), `src/paths.rs`
+  (state locations, migrations), `src/settings.rs`.
+- `app/ui/` - Slint markup. `main-window` equivalent is `main.slint`; settings overlay is
+  `settings-panel.slint`.
+- `app/tests/repo.rs` - repository checks wired into `cargo test`.
+- `.github/workflows/ci.yml` - Windows CI: `cargo test` then release build.
+
+## Invariants
+
+1. **UI thread only for UI updates.** Worker threads send `Ev` values over an mpsc channel; the
+   40 ms `slint::Timer` in `gui()` applies them. Never touch `AppWindow` from a spawned thread.
+2. **Slint `StyledText` rejects headings, fenced code blocks, block quotes and horizontal
+   rules.** `markdown.rs` splits them into blocks; `BlockView` renders each kind with a
+   dedicated element. Paragraphs keep `StyledText` for inline formatting.
+3. **ComboBox quirks.** Replacing its model after startup resets the selection
+   (slint-ui/slint#11970), so `model-options` is static in `main.slint` and set before the value.
+   The widget also regains focus when its popup closes, which is why focus moves to the input on
+   a short timer.
+4. **Bump `CHUNKER_VERSION` in `indexer.rs` whenever chunking changes** (chunk sizes, symbols,
+   extensions). It is part of the content hash and forces re-indexing; without it, files are
+   skipped as unchanged.
+5. **Schema changes need a migration.** `db.rs` uses `PRAGMA user_version`; version 2 is the
+   search-text FTS schema. Migrate in place, rebuild FTS with
+   `INSERT INTO chunks_fts(chunks_fts) VALUES('rebuild')`, and bump the version.
+6. **Ignore rules use the `ignore` crate.** `.ragamuffinignore` (custom, highest precedence) >
+   `.ignore` > `.gitignore` > `.git/info/exclude` > global. Reconciliation in `sync()` deletes
+   notes that are gone or newly ignored; keep it working.
+7. **One index per vault.** `<vault>\.ragamuffin\index.db`; the folder self-ignores for git.
+   Never commit an index, never write into a vault except `.ragamuffin`, and never delete user
+   notes.
+8. **Single instance.** `acquire_instance_lock()` holds a file lock in AppData; the second
+   process exits. Keep the lock alive for the process lifetime.
+9. **CLI is a separate binary** because the release GUI uses the `windows` subsystem and has no
+   console. Don't put `println!`-based flows in the GUI binary.
+10. **Settings are global** (AppData), not per vault. Model, `num_ctx`, keep-alive, mode, system
+    prompt and the vault list apply everywhere.
+
+## Common tasks
+
+- **Add a language:** extend `CODE_EXTENSIONS` and `symbol_for_line` in `indexer.rs`; add a test;
+  bump `CHUNKER_VERSION`; mention it in `app/README.md`.
+- **Change chunk sizes:** `TARGET_CHARS`/`MAX_CHARS` in `indexer.rs`, bump `CHUNKER_VERSION`,
+  update the measured numbers in `app/README.md`.
+- **Add a setting:** `settings.rs` (field + default), `settings-panel.slint`, `main.slint`
+  (property + callback), `main.rs` (`sync_settings_to_ui` and the save handler).
+- **Change retrieval:** `retrieve.rs`; keep anchored notes first and deduplicated, and keep RRF
+  k=60 unless you have a reason.
+- **Add a chat block type:** `markdown.rs` (parse), `main.slint` (struct + `BlockView`), and
+  `to_message_data` in `main.rs`.
+
+## Testing and data
+
+`cargo test` must stay green; it includes repository checks (no empty documentation code blocks,
+no private data tracked by git). CI runs on Windows.
+
+Never use a real vault for automated tests. Use `RAGAMUFFIN_DATA_DIR` and a temporary folder.
+Do not commit anything inside the user's vault repositories; `.ragamuffin` is theirs and
+self-ignored.
+
+## Documentation
+
+Update these together when behaviour changes: `Readme.md` (user-facing), `architecture.md`
+(structure and flow), `app/README.md` (build, CLI, chunking, packaging), and this file
+(conventions). The repo test fails on empty code fences, so keep examples real.

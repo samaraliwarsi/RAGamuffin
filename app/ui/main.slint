@@ -1,0 +1,536 @@
+import { Button, ComboBox, LineEdit, ScrollView } from "std-widgets.slint";
+import { SettingsPanel } from "settings-panel.slint";
+
+export struct TableRow {
+    cells: [string],
+}
+
+export struct Block {
+    kind: string,
+    level: int,
+    lang: string,
+    text: string,
+    styled: styled-text,
+    rows: [TableRow],
+}
+
+export struct MessageData {
+    role: string,
+    sources: string,
+    blocks: [Block],
+    text: string,
+}
+
+export struct AnchorFile {
+    name: string,
+    selected: bool,
+}
+
+export struct VaultEntry {
+    name: string,
+    path: string,
+    active: bool,
+}
+component BlockView inherits Rectangle {
+    in property <Block> block;
+
+    height: self.preferred-height;
+    background: transparent;
+
+    VerticalLayout {
+        spacing: 4px;
+
+        if (block.kind == "heading") : Text {
+            text: block.text;
+            color: #f2f2f2;
+            font-size: block.level <= 1 ? 24px : (block.level == 2 ? 20px : 17px);
+            font-weight: 700;
+            wrap: word-wrap;
+        }
+
+        if (block.kind == "para") : StyledText {
+            text: block.styled;
+            default-color: #e6e6e6;
+            default-font-size: 15px;
+        }
+
+        if (block.kind == "code") : Rectangle {
+            background: #262626;
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: #343434;
+
+            VerticalLayout {
+                padding: 8px;
+                spacing: 4px;
+
+                if (block.lang != "") : Text {
+                    text: block.lang;
+                    color: #7f6df2;
+                    font-size: 11px;
+                }
+
+                Text {
+                    text: block.text;
+                    color: #d4d4d4;
+                    font-family: "Consolas";
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        if (block.kind == "quote") : Rectangle {
+            background: #232323;
+            border-radius: 4px;
+
+            HorizontalLayout {
+                padding: 8px;
+                spacing: 8px;
+
+                Rectangle {
+                    width: 3px;
+                    background: #7f6df2;
+                }
+
+                Text {
+                    text: block.text;
+                    color: #bbbbbb;
+                    font-size: 14px;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+
+        if (block.kind == "hr") : Rectangle {
+            height: 1px;
+            background: #333333;
+        }
+
+        if (block.kind == "table") : Rectangle {
+            background: #202020;
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: #343434;
+
+            VerticalLayout {
+                for row[index] in block.rows : Rectangle {
+                    height: self.preferred-height;
+                    background: index == 0 ? #2a2a2a : transparent;
+
+                    HorizontalLayout {
+                        for cell in row.cells : Rectangle {
+                            horizontal-stretch: 1;
+                            min-width: 80px;
+                            border-width: 1px;
+                            border-color: #2f2f2f;
+
+                            HorizontalLayout {
+                                padding: 5px;
+
+                                Text {
+                                    text: cell;
+                                    color: index == 0 ? #ffffff : #dddddd;
+                                    font-weight: index == 0 ? 600 : 400;
+                                    font-size: 13px;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component MessageView inherits Rectangle {
+    in property <MessageData> msg;
+    callback copy-clicked(string);
+
+    height: self.preferred-height;
+    background: msg.role == "user" ? #2b2b2b : transparent;
+    border-radius: 8px;
+
+    property <bool> pulse: false;
+    property <bool> copied: false;
+
+    Timer {
+        interval: 650ms;
+        running: msg.role == "assistant" && msg.blocks.length == 0;
+        triggered => { root.pulse = !root.pulse; }
+    }
+
+    Timer {
+        interval: 1400ms;
+        running: root.copied;
+        triggered => { root.copied = false; }
+    }
+
+    VerticalLayout {
+        padding: 10px;
+        spacing: 6px;
+
+        HorizontalLayout {
+            spacing: 6px;
+
+            Text {
+                text: msg.role == "user" ? "You" : "AI";
+                color: #888888;
+                font-size: 11px;
+                vertical-alignment: center;
+            }
+
+            Rectangle { horizontal-stretch: 1; }
+
+            Rectangle {
+                width: 46px;
+                height: 18px;
+                border-radius: 4px;
+                background: copy-area.has-hover ? #3a3a3a : transparent;
+
+                copy-area := TouchArea {
+                    clicked => {
+                        root.copy-clicked(root.msg.text);
+                        root.copied = true;
+                    }
+                }
+
+                Text {
+                    text: root.copied ? "Copied" : "Copy";
+                    color: root.copied ? #7f6df2 : (copy-area.has-hover ? #ffffff : #666666);
+                    font-size: 11px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        for block in msg.blocks : BlockView {
+            block: block;
+        }
+
+        if (msg.role == "assistant" && msg.blocks.length == 0) : Text {
+            text: "Thinking…";
+            color: #888888;
+            font-size: 13px;
+            font-italic: true;
+            animate opacity { duration: 450ms; }
+            opacity: root.pulse ? 1.0 : 0.45;
+        }
+
+        if (msg.sources != "") : Text {
+            text: "Sources: " + msg.sources;
+            color: #7f6df2;
+            font-size: 11px;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "RAGamuffin";
+    icon: @image-url("icon.png");
+    preferred-width: 1100px;
+    preferred-height: 760px;
+    background: #1e1e1e;
+
+    in-out property <[MessageData]> messages: [];
+    in-out property <string> current-input: "";
+    in-out property <bool> is-loading: false;
+    in-out property <string> status: "starting";
+    in-out property <bool> sidebar-open: true;
+    in-out property <bool> settings-open: false;
+    in-out property <[AnchorFile]> anchors: [];
+    in-out property <[VaultEntry]> vaults: [];
+    in-out property <bool> is-syncing: false;
+
+    // Static list: replacing a ComboBox model after startup resets its selection
+    // (slint-ui/slint#11970), so this is populated here rather than from Rust.
+    in-out property <[string]> model-options: ["gemma4:12b", "gemma4:26b", "ministral-3:14b", "qwen2.5-coder:14b"];
+    in-out property <string> model: "gemma4:26b";
+
+    in-out property <string> vault-path: "";
+    in-out property <string> system-prompt: "";
+    in-out property <string> mode: "Strict";
+    in-out property <string> keep-alive: "5m";
+    in-out property <string> num-ctx: "8192";
+
+    callback send-message(string);
+    callback stop-generation();
+    callback sync-vault();
+    callback model-changed(string);
+    callback open-settings();
+    callback save-settings(string, string, string, string, string);
+    callback toggle-anchor(string);
+    callback clear-history();
+    callback switch-vault(string);
+    callback remove-vault(string);
+    callback copy-text(string);
+
+    // The ComboBox takes focus back when its popup closes, so the focus border
+    // lingers. Hand focus to the input just after that.
+    property <bool> focus-input-pending: false;
+
+    Timer {
+        interval: 30ms;
+        running: root.focus-input-pending;
+        triggered => {
+            root.focus-input-pending = false;
+            input.focus();
+        }
+    }
+
+    HorizontalLayout {
+        // Sidebar
+        Rectangle {
+            width: root.sidebar-open ? 240px : 0px;
+            clip: true;
+            background: #232323;
+
+            VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+
+                Text {
+                    text: "RAGamuffin";
+                    color: #d4d4d4;
+                    font-size: 16px;
+                    font-weight: 700;
+                }
+
+                Button {
+                    text: "Settings";
+                    clicked => { root.open-settings(); }
+                }
+
+                Button {
+                    text: "Clear chat";
+                    clicked => { root.clear-history(); }
+                }
+
+                Rectangle { height: 1px; background: #333333; }
+
+                Text {
+                    text: "Vaults";
+                    color: #888888;
+                    font-size: 12px;
+                }
+
+                for vault in root.vaults : Rectangle {
+                    height: 26px;
+                    border-radius: 4px;
+                    background: vault.active ? #333333 : transparent;
+
+                    HorizontalLayout {
+                        padding-left: 6px;
+                        padding-right: 4px;
+                        spacing: 4px;
+
+                        Text {
+                            text: vault.name;
+                            color: vault.active ? #ffffff : #aaaaaa;
+                            font-size: 11px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+
+                        if (!vault.active) : Rectangle {
+                            width: 16px;
+                            background: transparent;
+
+                            Text {
+                                text: "×";
+                                color: #777777;
+                                font-size: 13px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            TouchArea {
+                                clicked => { root.remove-vault(vault.path); }
+                            }
+                        }
+                    }
+
+                    TouchArea {
+                        clicked => { root.switch-vault(vault.path); }
+                    }
+                }
+
+                Rectangle { height: 1px; background: #333333; }
+
+                Text {
+                    text: "Anchors";
+                    color: #888888;
+                    font-size: 12px;
+                }
+
+                ScrollView {
+                    vertical-stretch: 1;
+
+                    VerticalLayout {
+                        spacing: 2px;
+
+                        for anchor in root.anchors : Rectangle {
+                            height: 28px;
+                            border-radius: 4px;
+                            background: anchor.selected ? #333333 : transparent;
+
+                            HorizontalLayout {
+                                padding-left: 6px;
+                                padding-right: 6px;
+                                spacing: 6px;
+
+                                Rectangle {
+                                    width: 12px;
+                                    height: 12px;
+                                    border-radius: 3px;
+                                    border-width: 1px;
+                                    border-color: anchor.selected ? #7f6df2 : #555555;
+                                    background: anchor.selected ? #7f6df2 : transparent;
+                                }
+
+                                Text {
+                                    text: anchor.name;
+                                    color: anchor.selected ? #ffffff : #aaaaaa;
+                                    font-size: 11px;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    horizontal-stretch: 1;
+                                }
+                            }
+
+                            TouchArea {
+                                clicked => { root.toggle-anchor(anchor.name); }
+                            }
+                        }
+                    }
+                }
+
+                Button {
+                    text: "Hide sidebar";
+                    clicked => { root.sidebar-open = false; }
+                }
+            }
+        }
+
+        // Main column
+        VerticalLayout {
+            horizontal-stretch: 1;
+
+            Rectangle {
+                height: 46px;
+                background: #252526;
+
+                HorizontalLayout {
+                    padding: 10px;
+                    spacing: 10px;
+
+                    if (!root.sidebar-open) : Button {
+                        text: "☰";
+                        clicked => { root.sidebar-open = true; }
+                    }
+
+                    Text {
+                        text: "RAGamuffin";
+                        color: #d4d4d4;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: root.status;
+                        color: #7f6df2;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+
+                    ComboBox {
+                        width: 190px;
+                        model: root.model-options;
+                        current-value <=> root.model;
+                        selected(value) => {
+                            root.model-changed(value);
+                            root.focus-input-pending = true;
+                        }
+                    }
+
+                    Button {
+                        text: root.is-syncing ? "Syncing…" : "Sync vault";
+                        enabled: !root.is-syncing;
+                        clicked => { root.sync-vault(); }
+                    }
+                }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+
+                ScrollView {
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 10px;
+
+                        for msg in root.messages : MessageView {
+                            msg: msg;
+                            copy-clicked(text) => { root.copy-text(text); }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 72px;
+                background: #252526;
+
+                HorizontalLayout {
+                    padding: 12px;
+                    spacing: 10px;
+                    cross-axis-alignment: center;
+
+                    input := LineEdit {
+                        horizontal-stretch: 1;
+                        text <=> root.current-input;
+                        placeholder-text: "Ask about your notes...";
+
+                        accepted(text) => {
+                            if (text != "" && !root.is-loading) {
+                                root.send-message(text);
+                            }
+                        }
+                    }
+
+                    Button {
+                        text: root.is-loading ? "Stop" : "Send";
+                        clicked => {
+                            if (root.is-loading) {
+                                root.stop-generation();
+                            } else if (root.current-input != "") {
+                                root.send-message(root.current-input);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    SettingsPanel {
+        visible: root.settings-open;
+        vault-path <=> root.vault-path;
+        system-prompt <=> root.system-prompt;
+        mode <=> root.mode;
+        keep-alive <=> root.keep-alive;
+        num-ctx <=> root.num-ctx;
+
+        close-clicked => { root.settings-open = false; }
+        save-clicked(path, prompt, mode, keepalive, nctx) => {
+            root.save-settings(path, prompt, mode, keepalive, nctx);
+        }
+    }
+}

@@ -1,0 +1,185 @@
+# Ragamuffin (native app)
+
+The Windows desktop application: Rust + Slint front end, SQLite storage, and Ollama for chat and
+embeddings. The earlier Python prototype has been removed; this crate is the product.
+
+## Features
+
+- **Hybrid retrieval:** SQLite FTS5 BM25 plus embedding cosine, fused with Reciprocal Rank
+  Fusion (k=60), top 6. Anchored notes are injected first, in reading order.
+- **Markdown and code:** heading-aware Markdown chunking, symbol-aware source chunking, and
+  identifier-aware keyword search (`getUserById` also matches `user`).
+- **Per-vault storage:** one SQLite database per vault at `<vault>\.ragamuffin\index.db`.
+- **Excludes:** `.ragamuffinignore` (gitignore syntax) plus `.gitignore`, with reconciliation
+  that removes deleted or newly ignored files from the index.
+- **UI:** block-rendered Markdown (headings, lists, quotes, code fences, tables), thinking
+  indicator, stop generation, copy buttons, anchor sidebar, vault switcher, settings panel.
+- **Persistence:** chat history in the same database; settings in AppData.
+- **Single instance:** a file lock in AppData.
+
+## Build and run
+
+```bash
+set CARGO_HOME=D:\cargo
+set RUSTUP_HOME=D:\rust
+
+cargo build --release
+target\release\ragamuffin.exe        # GUI (no console in release)
+target\release\ragamuffin-cli.exe    # terminal commands
+```
+
+The MSVC build tools (2026) are required. A cold release build compiles Slint and takes about a
+minute; incremental builds are a few seconds.
+
+## Binaries and CLI
+
+`ragamuffin.exe` is the app. `ragamuffin-cli.exe` is the same engine without a window, useful for
+scripting, diagnostics and re-indexing:
+
+```bash
+target\release\ragamuffin-cli.exe --selftest     # FTS5 availability
+target\release\ragamuffin-cli.exe --index        # sync the configured vault
+target\release\ragamuffin-cli.exe --stats        # data dir, vault, notes/chunks, file list
+target\release\ragamuffin-cli.exe --ask "How does indexing work?"
+```
+
+`--ask` runs retrieval and streams the answer to the terminal, so it is usable headless, not just
+for background jobs.
+
+## Environment variables
+
+| Variable | Meaning |
+|---|---|
+| `RAGAMUFFIN_VAULT` | overrides the vault path for this run |
+| `RAGAMUFFIN_DATA_DIR` | overrides the AppData directory (portable/testing) |
+| `RAGAMUFFIN_DEMO` | preloads a formatting demo message (development) |
+| `RAGAMUFFIN_SETTINGS` | opens the settings panel at launch (development) |
+
+## Data locations
+
+```
+%LOCALAPPDATA%\Ragamuffin\
+  settings.json
+  ragamuffin.lock
+```
+
+```
+<vault>\.ragamuffin\
+  index.db
+  .gitignore      # contains "*", so the folder is invisible to git
+```
+
+The index is a SQLite database (bundled, FTS5). Older AppData indexes from before the move are
+copied into the vault on first run; the originals are kept as a fallback. If a vault is
+read-only, the index falls back to `%LOCALAPPDATA%\Ragamuffin\vaults\<hash>`.
+
+**Cloud-sync caveat:** never let Obsidian Sync, iCloud, OneDrive or Dropbox sync `.ragamuffin`.
+A live SQLite file replicated by a file-sync service can corrupt.
+
+## Excluding files
+
+`.ragamuffinignore` in the vault root, using gitignore syntax:
+
+```text
+screenplay.css
+*.css
+!theme.css
+```
+
+Precedence, as defined by the `ignore` crate: `.ragamuffinignore` > `.ignore` > `.gitignore` >
+`.git/info/exclude` > global gitignore. Within a level, deeper files beat shallower ones and the
+last matching line wins, so `!path` can re-include something. If `.gitignore` excludes a whole
+directory, put the re-include in the vault-root `.ragamuffinignore` because the walker never
+descends into it.
+
+Always skipped: hidden entries (dot names everywhere, plus the Windows hidden attribute),
+`node_modules`, `target`, `dist`, `build`, `coverage`, `vendor`, `out`, `Pods`, lockfiles,
+minified `.min.js`/`.min.css`, binaries, and files over 512 KB.
+
+After changing ignore rules, press **Sync**; reconciliation deletes chunks for files that are
+gone or no longer indexed.
+
+## Chunking
+
+- Markdown (`.md`, `.mdx`): YAML frontmatter stripped; split on `#`/`##`/`###`; paragraphs packed
+  to about 1000 characters with a hard cap of 1600. Overlong paragraphs are split with 200
+  characters of overlap.
+- Code: `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.svelte`, `.astro`, `.vue`, `.rs`, `.py`,
+  `.css`, `.scss`, `.sass`, `.html`, `.json`, `.toml`, `.yaml`, `.yml`, `.sql`, `.sh`, `.ps1`.
+  New chunks start at symbols (`fn`, `function`, `class`, `interface`, `type`, `export const`,
+  `def`, `impl`, `trait`, class methods, constructors, getters/setters, arrow assignments) and
+  carry a `symbol · line N` heading. Astro frontmatter and Svelte `<script>`/`<style>` also start
+  chunks. Overlong lines are split.
+- `CHUNKER_VERSION` is part of the content hash, so bumping it forces a re-index of every file.
+
+## Storage schema
+
+`chunks` holds `text` (for display), `search_text` (identifiers split into words for FTS),
+`heading`, `ord`, and a normalized `f32` embedding BLOB. `chunks_fts` is an FTS5 mirror with
+triggers. `notes` tracks path/title/hash/mtime; `messages` stores the chat history.
+`PRAGMA user_version = 2` guards the FTS migration. Embeddings are 768-dimensional for
+`nomic-embed-text`; queries use a brute-force cosine scan (milliseconds at a few thousand chunks).
+
+## Settings
+
+`%LOCALAPPDATA%\Ragamuffin\settings.json`, written on change:
+
+```json
+{
+  "model": "gemma4:26b",
+  "num_ctx": 8192,
+  "keep_alive": "5m",
+  "mode": "Strict",
+  "system_prompt": "You are an expert lore keeper ...",
+  "vault_path": "D:\\Notes\\MyVault",
+  "known_vaults": ["D:\\Notes\\MyVault"]
+}
+```
+
+The header model list is static in `ui/main.slint` (`model-options`) because replacing a Slint
+`ComboBox` model after startup resets its selection (slint-ui/slint#11970). Add entries there
+when your Ollama models change.
+
+## Measured on this machine (release)
+
+| Metric | Value |
+|---|---|
+| Window visible after launch | 58 ms |
+| Working set (steady, demo message) | ~80 MB |
+| Binary | 20.8 MB |
+| Re-index, 27-note vault | ~3 s, 191 chunks |
+| Re-index, 62-note vault | ~11 s, 1215 chunks |
+| Release build | ~1 min cold, seconds incremental |
+
+## Packaging and install
+
+```powershell
+.\package.ps1     # dist\Ragamuffin-<version>-win64.zip
+.\install.ps1     # build + install + Desktop/Start Menu shortcuts
+```
+
+Both build first. `install.ps1` also generates `ragamuffin.ico` from `ui/icon.png` for the
+shortcuts. The executable itself does not embed an icon yet, so copying just the exe elsewhere
+shows a generic icon; shortcuts and the window use the logo.
+
+The install destination defaults to `D:\Apps\Ragamuffin` when a `D:` drive exists, otherwise
+`%LOCALAPPDATA%\Programs\Ragamuffin`; pass `-Destination` to override.
+
+## Tests and CI
+
+```bash
+cargo test
+```
+
+Runs unit tests for chunking, symbol detection, search-text expansion, message storage and note
+deletion, plus integration checks that documentation has no empty code blocks and that no
+private data is tracked by git. CI (`.github/workflows/ci.yml`) runs the same on Windows.
+
+## Known limitations
+
+- No signed installer; the portable zip plus `install.ps1` is the distribution path.
+- Symbol detection is heuristic, not tree-sitter. There is no maintained Astro grammar and the
+  Svelte grammar is from 2022, so heuristics cover those deliberately.
+- Tables render as a simple grid; no column alignment or overflow handling.
+- Sync is on demand, not a filesystem watcher.
+- One window per machine (single instance).

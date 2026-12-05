@@ -1,0 +1,641 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use ragamuffin::{db, indexer, markdown, ollama, paths, retrieve, settings};
+use slint::{ModelRc, VecModel};
+use std::cell::RefCell;
+use std::path::Path;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, Sender};
+use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
+
+slint::include_modules!();
+
+const DEMO_TEXT: &str = r#"# Rendering check
+
+A **bold** phrase, an *italic* one, and `inline code` in a paragraph.
+
+## Lists and code
+
+- first item
+- second item
+
+```rust
+fn main() {
+    println!("code blocks render");
+}
+```
+
+> A block quote, which StyledText would otherwise reject.
+
+| field | value |
+| --- | --- |
+| status | ok |
+| mode | demo |
+"#;
+
+#[derive(Clone)]
+struct UiMsg {
+    role: String,
+    sources: String,
+    text: String,
+}
+
+enum Ev {
+    Chunk(String),
+    Sources(String),
+    Status(String),
+    ReloadSources,
+    SyncFinished,
+    Error(String),
+    Done,
+}
+
+fn vault_name(path: &str) -> String {
+    Path::new(path)
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| path.to_string())
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    paths::migrate_legacy_location();
+    paths::migrate_index_to_vault(&settings::load());
+    let _instance_guard = match acquire_instance_lock() {
+        Some(handle) => handle,
+        None => {
+            eprintln!("Ragamuffin is already running; this instance will exit.");
+            return Ok(());
+        }
+    };
+    gui()?;
+    Ok(())
+}
+
+/// Holds an exclusive lock for the lifetime of the process. A second launch fails
+/// the lock and exits instead of spawning another window (and another GPU-resident model).
+fn acquire_instance_lock() -> Option<std::fs::File> {
+    let dir = paths::data_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .read(true)
+        .write(true)
+        .truncate(false)
+        .open(dir.join("ragamuffin.lock"))
+        .ok()?;
+    match file.try_lock() {
+        Ok(()) => Some(file),
+        Err(_) => None,
+    }
+}
+
+// ---------------------------------------------------------------- UI helpers
+
+fn sync_settings_to_ui(ui: &AppWindow, s: &settings::Settings) {
+    ui.set_model(s.model.clone().into());
+    ui.set_vault_path(s.vault_path.clone().into());
+    ui.set_system_prompt(s.system_prompt.clone().into());
+    ui.set_mode(s.mode.clone().into());
+    ui.set_keep_alive(s.keep_alive.clone().into());
+    ui.set_num_ctx(s.num_ctx.to_string().into());
+}
+
+fn set_anchor_model(ui: &AppWindow, anchors: &[(String, bool)]) {
+    let items: Vec<AnchorFile> = anchors
+        .iter()
+        .map(|(name, selected)| AnchorFile {
+            name: name.clone().into(),
+            selected: *selected,
+        })
+        .collect();
+    ui.set_anchors(ModelRc::from(Rc::new(VecModel::from(items))));
+}
+
+fn reload_anchors(ui: &AppWindow, anchors: &Rc<RefCell<Vec<(String, bool)>>>, db: &Path) {
+    let selected: std::collections::HashMap<String, bool> =
+        anchors.borrow().iter().cloned().collect();
+    let mut list = Vec::new();
+    if let Ok(store) = db::Store::open(db) {
+        if let Ok(sources) = store.sources() {
+            for source in sources {
+                let is_selected = *selected.get(&source).unwrap_or(&false);
+                list.push((source, is_selected));
+            }
+        }
+    }
+    *anchors.borrow_mut() = list;
+    set_anchor_model(ui, &anchors.borrow());
+}
+
+fn refresh_vaults(ui: &AppWindow, s: &settings::Settings) {
+    let entries: Vec<VaultEntry> = s
+        .known_vaults
+        .iter()
+        .map(|path| VaultEntry {
+            name: vault_name(path).into(),
+            path: path.clone().into(),
+            active: path == &s.vault_path,
+        })
+        .collect();
+    ui.set_vaults(ModelRc::from(Rc::new(VecModel::from(entries))));
+}
+
+fn load_messages(db: &Path) -> Vec<UiMsg> {
+    db::Store::open(db)
+        .ok()
+        .and_then(|store| store.load_messages().ok())
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(role, text, sources)| UiMsg {
+            role,
+            sources,
+            text,
+        })
+        .collect()
+}
+
+fn save_messages(db: &Path, messages: &[UiMsg]) {
+    if let Ok(mut store) = db::Store::open(db) {
+        let rows: Vec<(String, String, String)> = messages
+            .iter()
+            .map(|m| (m.role.clone(), m.text.clone(), m.sources.clone()))
+            .collect();
+        let _ = store.replace_messages(&rows);
+    }
+}
+
+fn load_vault_state(
+    ui: &AppWindow,
+    messages: &Rc<RefCell<Vec<UiMsg>>>,
+    anchors: &Rc<RefCell<Vec<(String, bool)>>>,
+    s: &settings::Settings,
+) {
+    if s.vault_path.trim().is_empty() {
+        messages.borrow_mut().clear();
+        rebuild(ui, &messages.borrow());
+        anchors.borrow_mut().clear();
+        set_anchor_model(ui, &[]);
+        ui.set_status("set a vault path in Settings".into());
+        return;
+    }
+
+    let db_path = paths::current_db(s);
+    paths::migrate_legacy_db(&db_path);
+    *messages.borrow_mut() = load_messages(&db_path);
+    rebuild(ui, &messages.borrow());
+    reload_anchors(ui, anchors, &db_path);
+    match db::Store::open(&db_path).and_then(|store| store.stats()) {
+        Ok((notes, chunks)) if notes > 0 => {
+            ui.set_status(format!("{notes} notes · {chunks} chunks · {}", s.model).into())
+        }
+        _ => ui.set_status("no index yet — press Sync vault".into()),
+    }
+}
+
+// ---------------------------------------------------------------- GUI
+
+fn gui() -> Result<(), slint::PlatformError> {
+    let ui = AppWindow::new()?;
+    let settings = Rc::new(RefCell::new(settings::load()));
+    {
+        let mut s = settings.borrow_mut();
+        let before = s.known_vaults.len();
+        settings::remember_vault(&mut s);
+        if s.known_vaults.len() != before {
+            settings::save(&s);
+        }
+    }
+
+    let messages: Rc<RefCell<Vec<UiMsg>>> = Rc::new(RefCell::new(Vec::new()));
+    let anchors: Rc<RefCell<Vec<(String, bool)>>> = Rc::new(RefCell::new(Vec::new()));
+    let (tx, rx) = channel::<Ev>();
+    let rx = Rc::new(RefCell::new(rx));
+    let cancel = Arc::new(AtomicBool::new(false));
+
+    sync_settings_to_ui(&ui, &settings.borrow());
+    refresh_vaults(&ui, &settings.borrow());
+    load_vault_state(&ui, &messages, &anchors, &settings.borrow());
+
+    if std::env::var_os("RAGAMUFFIN_DEMO").is_some() {
+        {
+            let mut msgs = messages.borrow_mut();
+            msgs.push(UiMsg {
+                role: "user".into(),
+                sources: String::new(),
+                text: "Render check: headings, code, quote, table.".into(),
+            });
+            msgs.push(UiMsg {
+                role: "assistant".into(),
+                sources: "docs/example.md".into(),
+                text: DEMO_TEXT.into(),
+            });
+        }
+        rebuild(&ui, &messages.borrow());
+    }
+
+    // Sync vault.
+    let tx_sync = tx.clone();
+    let settings_sync = settings.clone();
+    let weak_sync = ui.as_weak();
+    ui.on_sync_vault(move || {
+        if let Some(ui) = weak_sync.upgrade() {
+            ui.set_is_syncing(true);
+            ui.set_status("Syncing vault…".into());
+        }
+        let tx = tx_sync.clone();
+        let vault = settings::vault_path(&settings_sync.borrow());
+        let db_path = paths::current_db(&settings_sync.borrow());
+        thread::spawn(move || {
+            let result = (|| -> anyhow::Result<(usize, usize, i64, i64)> {
+                let mut store = db::Store::open(&db_path)?;
+                let stats =
+                    indexer::sync(&mut store, &vault, |path| println!("indexing {path}"))?;
+                let (notes, chunks) = store.stats()?;
+                Ok((stats.files, stats.removed, notes, chunks))
+            })();
+            match result {
+                Ok((changed, removed, notes, chunks)) => {
+                    let suffix = if removed > 0 {
+                        format!(" · {removed} removed")
+                    } else {
+                        String::new()
+                    };
+                    tx.send(Ev::Status(format!(
+                        "{notes} notes · {chunks} chunks · {changed} updated{suffix}"
+                    )))
+                    .ok();
+                    tx.send(Ev::ReloadSources).ok();
+                }
+                Err(error) => {
+                    tx.send(Ev::Error(format!("sync failed: {error}"))).ok();
+                }
+            }
+            tx.send(Ev::Done).ok();
+            tx.send(Ev::SyncFinished).ok();
+        });
+    });
+
+    // Open settings, focused on the persisted values.
+    let weak_settings = ui.as_weak();
+    let settings_open = settings.clone();
+    ui.on_open_settings(move || {
+        if let Some(ui) = weak_settings.upgrade() {
+            sync_settings_to_ui(&ui, &settings_open.borrow());
+            ui.set_settings_open(true);
+        }
+    });
+
+    // Save settings. A changed vault switches the whole database.
+    let settings_save = settings.clone();
+    let weak_save = ui.as_weak();
+    let messages_save = messages.clone();
+    let anchors_save = anchors.clone();
+    ui.on_save_settings(move |path, prompt, mode, keepalive, num_ctx| {
+        let previous_vault = settings_save.borrow().vault_path.clone();
+        let saved = {
+            let mut s = settings_save.borrow_mut();
+            s.vault_path = path.to_string();
+            s.system_prompt = prompt.to_string();
+            s.mode = mode.to_string();
+            s.keep_alive = keepalive.to_string();
+            s.num_ctx = num_ctx
+                .trim()
+                .parse()
+                .unwrap_or(settings::DEFAULT_NUM_CTX)
+                .clamp(512, 131_072);
+            settings::remember_vault(&mut s);
+            settings::save(&s);
+            s.clone()
+        };
+
+        if let Some(ui) = weak_save.upgrade() {
+            ui.set_settings_open(false);
+            refresh_vaults(&ui, &saved);
+            if saved.vault_path != previous_vault {
+                load_vault_state(&ui, &messages_save, &anchors_save, &saved);
+            } else {
+                ui.set_status(
+                    format!("settings saved · {} · ctx {}", saved.model, saved.num_ctx).into(),
+                );
+            }
+        }
+    });
+
+    // Vault switcher in the sidebar.
+    let settings_switch = settings.clone();
+    let weak_switch = ui.as_weak();
+    let messages_switch = messages.clone();
+    let anchors_switch = anchors.clone();
+    ui.on_switch_vault(move |path| {
+        let switched = {
+            let mut s = settings_switch.borrow_mut();
+            if path == s.vault_path {
+                None
+            } else {
+                s.vault_path = path.to_string();
+                settings::remember_vault(&mut s);
+                settings::save(&s);
+                Some(s.clone())
+            }
+        };
+        if let (Some(ui), Some(s)) = (weak_switch.upgrade(), switched) {
+            sync_settings_to_ui(&ui, &s);
+            refresh_vaults(&ui, &s);
+            load_vault_state(&ui, &messages_switch, &anchors_switch, &s);
+        }
+    });
+
+    // Remove a vault from the switcher (never the active one).
+    let settings_remove = settings.clone();
+    let weak_remove = ui.as_weak();
+    ui.on_remove_vault(move |path| {
+        let target = path.to_string();
+        let updated = {
+            let mut s = settings_remove.borrow_mut();
+            if s.vault_path == target {
+                None
+            } else {
+                s.known_vaults.retain(|vault| vault != &target);
+                settings::save(&s);
+                Some(s.clone())
+            }
+        };
+        if let (Some(ui), Some(s)) = (weak_remove.upgrade(), updated) {
+            refresh_vaults(&ui, &s);
+        }
+    });
+
+    // Model selection persists to the settings file.
+    let settings_model = settings.clone();
+    ui.on_model_changed(move |model| {
+        let mut s = settings_model.borrow_mut();
+        s.model = model.to_string();
+        settings::save(&s);
+    });
+
+    // Anchor toggles.
+    let anchors_toggle = anchors.clone();
+    let weak_anchor = ui.as_weak();
+    ui.on_toggle_anchor(move |name| {
+        let target = name.to_string();
+        {
+            let mut list = anchors_toggle.borrow_mut();
+            for (candidate, selected) in list.iter_mut() {
+                if *candidate == target {
+                    *selected = !*selected;
+                }
+            }
+        }
+        if let Some(ui) = weak_anchor.upgrade() {
+            set_anchor_model(&ui, &anchors_toggle.borrow());
+        }
+    });
+
+    // Clear chat.
+    let msgs_clear = messages.clone();
+    let weak_clear = ui.as_weak();
+    let settings_clear = settings.clone();
+    ui.on_clear_history(move || {
+        msgs_clear.borrow_mut().clear();
+        if let Some(ui) = weak_clear.upgrade() {
+            rebuild(&ui, &msgs_clear.borrow());
+            save_messages(&paths::current_db(&settings_clear.borrow()), &[]);
+        }
+    });
+
+    // Send message.
+    let weak = ui.as_weak();
+    let msgs_send = messages.clone();
+    let anchors_send = anchors.clone();
+    let settings_send = settings.clone();
+    let tx_send = tx.clone();
+    let cancel_send = cancel.clone();
+    ui.on_send_message(move |text| {
+        let Some(ui) = weak.upgrade() else { return };
+        let text = text.trim().to_string();
+        if text.is_empty() || ui.get_is_loading() {
+            return;
+        }
+
+        let history: Vec<ollama::ChatMessage> = msgs_send
+            .borrow()
+            .iter()
+            .map(|m| ollama::ChatMessage {
+                role: m.role.clone(),
+                content: m.text.clone(),
+            })
+            .collect();
+
+        {
+            let mut msgs = msgs_send.borrow_mut();
+            msgs.push(UiMsg {
+                role: "user".into(),
+                sources: String::new(),
+                text: text.clone(),
+            });
+            msgs.push(UiMsg {
+                role: "assistant".into(),
+                sources: String::new(),
+                text: String::new(),
+            });
+        }
+
+        ui.set_is_loading(true);
+        ui.set_current_input("".into());
+        rebuild(&ui, &msgs_send.borrow());
+
+        let snapshot = settings_send.borrow().clone();
+        let db_path = paths::current_db(&snapshot);
+        let anchor_list: Vec<String> = anchors_send
+            .borrow()
+            .iter()
+            .filter(|(_, selected)| *selected)
+            .map(|(name, _)| name.clone())
+            .collect();
+
+        cancel_send.store(false, Ordering::Relaxed);
+        let cancel_thread = cancel_send.clone();
+        let tx = tx_send.clone();
+        thread::spawn(move || {
+            let result = run_query(
+                &text,
+                &history,
+                &tx,
+                &snapshot,
+                &db_path,
+                &anchor_list,
+                &cancel_thread,
+            );
+            if let Err(error) = result {
+                tx.send(Ev::Error(error.to_string())).ok();
+            }
+            tx.send(Ev::Done).ok();
+        });
+    });
+
+    // Stop generation.
+    let cancel_stop = cancel.clone();
+    ui.on_stop_generation(move || {
+        cancel_stop.store(true, Ordering::Relaxed);
+    });
+
+    // Copy button on every message.
+    ui.on_copy_text(|text| {
+        if let Ok(mut clipboard) = arboard::Clipboard::new() {
+            let _ = clipboard.set_text(text.to_string());
+        }
+    });
+
+    if std::env::var_os("RAGAMUFFIN_SETTINGS").is_some() {
+        ui.set_settings_open(true);
+    }
+
+    // Event pump on the UI thread.
+    let weak = ui.as_weak();
+    let msgs_timer = messages.clone();
+    let anchors_timer = anchors.clone();
+    let settings_timer = settings.clone();
+    let timer = slint::Timer::default();
+    timer.start(
+        slint::TimerMode::Repeated,
+        Duration::from_millis(40),
+        move || {
+            let Some(ui) = weak.upgrade() else { return };
+            loop {
+                let event = rx.borrow().try_recv().ok();
+                let Some(event) = event else { break };
+                match event {
+                    Ev::Chunk(chunk) => {
+                        let mut msgs = msgs_timer.borrow_mut();
+                        if let Some(last) = msgs.last_mut() {
+                            last.text.push_str(&chunk);
+                        }
+                        drop(msgs);
+                        rebuild(&ui, &msgs_timer.borrow());
+                    }
+                    Ev::Sources(sources) => {
+                        let mut msgs = msgs_timer.borrow_mut();
+                        if let Some(last) = msgs.last_mut() {
+                            last.sources = sources;
+                        }
+                        drop(msgs);
+                        rebuild(&ui, &msgs_timer.borrow());
+                    }
+                    Ev::Status(text) => ui.set_status(text.into()),
+                    Ev::ReloadSources => {
+                        let db_path = paths::current_db(&settings_timer.borrow());
+                        reload_anchors(&ui, &anchors_timer, &db_path);
+                    }
+                    Ev::SyncFinished => ui.set_is_syncing(false),
+                    Ev::Error(error) => {
+                        ui.set_status(format!("error: {error}").into());
+                        let mut msgs = msgs_timer.borrow_mut();
+                        if let Some(last) = msgs.last_mut() {
+                            if last.text.is_empty() {
+                                last.text = format!("Error: {error}");
+                            }
+                        }
+                        drop(msgs);
+                        rebuild(&ui, &msgs_timer.borrow());
+                    }
+                    Ev::Done => {
+                        ui.set_is_loading(false);
+                        let db_path = paths::current_db(&settings_timer.borrow());
+                        save_messages(&db_path, &msgs_timer.borrow());
+                    }
+                }
+            }
+        },
+    );
+
+    ui.run()?;
+    drop(timer);
+    Ok(())
+}
+
+fn run_query(
+    query: &str,
+    history: &[ollama::ChatMessage],
+    tx: &Sender<Ev>,
+    settings: &settings::Settings,
+    db_path: &Path,
+    anchors: &[String],
+    cancel: &AtomicBool,
+) -> anyhow::Result<()> {
+    let store = db::Store::open(db_path)?;
+    let (context, sources, _) = retrieve(&store, query, 6, anchors)?;
+    tx.send(Ev::Sources(sources.join(", ")))?;
+
+    if cancel.load(Ordering::Relaxed) {
+        return Ok(());
+    }
+
+    let mut messages = history.to_vec();
+    messages.push(ollama::ChatMessage {
+        role: "user".into(),
+        content: format!("Context from the novel's notes:\n{context}\n\nUser Question: {query}"),
+    });
+
+    ollama::chat_stream(
+        &settings.model,
+        &settings.system_prompt,
+        &messages,
+        settings::temperature(&settings.mode),
+        settings.num_ctx,
+        &settings.keep_alive,
+        cancel,
+        |chunk| {
+            tx.send(Ev::Chunk(chunk.to_string())).ok();
+        },
+    )
+}
+
+fn rebuild(ui: &AppWindow, messages: &[UiMsg]) {
+    let data: Vec<MessageData> = messages.iter().map(to_message_data).collect();
+    ui.set_messages(ModelRc::from(Rc::new(VecModel::from(data))));
+}
+
+fn to_message_data(message: &UiMsg) -> MessageData {
+    let blocks: Vec<Block> = markdown::split(&message.text)
+        .into_iter()
+        .map(|block| {
+            let styled = if block.kind == "para" {
+                slint::StyledText::from_markdown(&block.text)
+                    .unwrap_or_else(|_| slint::StyledText::from_plain_text(&block.text))
+            } else {
+                slint::StyledText::from_plain_text(&block.text)
+            };
+            Block {
+                kind: block.kind.into(),
+                level: block.level,
+                lang: block.lang.into(),
+                text: block.text.into(),
+                styled,
+                rows: ModelRc::from(Rc::new(VecModel::from(
+                    block
+                        .rows
+                        .iter()
+                        .map(|cells| TableRow {
+                            cells: ModelRc::from(Rc::new(VecModel::from(
+                                cells
+                                    .iter()
+                                    .map(|cell| slint::SharedString::from(cell.as_str()))
+                                    .collect::<Vec<_>>(),
+                            ))),
+                        })
+                        .collect::<Vec<_>>(),
+                ))),
+            }
+        })
+        .collect();
+
+    MessageData {
+        role: message.role.clone().into(),
+        sources: message.sources.clone().into(),
+        blocks: ModelRc::from(Rc::new(VecModel::from(blocks))),
+        text: message.text.clone().into(),
+    }
+}
