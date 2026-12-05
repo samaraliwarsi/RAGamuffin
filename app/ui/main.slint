@@ -71,6 +71,12 @@ component BlockView inherits Rectangle {
 
     VerticalLayout {
         spacing: Theme.space-1;
+        padding-top: block.kind == "heading"
+            ? (block.level <= 2 ? Theme.space-4 : Theme.space-3)
+            : (block.kind == "subhead" ? Theme.space-2 : 0px);
+        padding-bottom: block.kind == "heading" || block.kind == "subhead"
+            ? Theme.space-1
+            : 0px;
 
         if (block.kind == "heading") : Text {
             text: block.text;
@@ -283,7 +289,7 @@ component MessageView inherits Rectangle {
             color: Theme.text-muted;
             font-size: Theme.font-body-small;
             font-italic: true;
-            font-weight: Theme.weight-extralight;
+            font-weight: Theme.weight-regular;
             animate opacity { duration: 450ms; }
             opacity: root.pulse ? 1.0 : 0.45;
         }
@@ -292,7 +298,7 @@ component MessageView inherits Rectangle {
             text: "Sources: " + msg.sources;
             color: Theme.accent;
             font-size: Theme.font-small;
-            font-weight: Theme.weight-extralight;
+            font-weight: Theme.weight-regular;
             wrap: word-wrap;
         }
     }
