@@ -4,6 +4,7 @@ export component SettingsPanel inherits Rectangle {
     callback close-clicked();
     callback save-vault-clicked(string, string, string, string);
     callback save-global-clicked(string, string, string, string, string);
+    callback reset-vault-clicked();
 
     in property <[string]> model-options: [];
     in property <string> scope: "";
@@ -205,6 +206,11 @@ export component SettingsPanel inherits Rectangle {
 
             HorizontalLayout {
                 spacing: 10px;
+                if (root.tab == 0) : Button {
+                    text: "Reset to defaults";
+                    clicked => { root.reset-vault-clicked(); }
+                }
+                Rectangle { horizontal-stretch: 1; }
                 Button {
                     text: "Save";
                     clicked => {

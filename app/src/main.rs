@@ -547,6 +547,22 @@ fn gui() -> Result<(), slint::PlatformError> {
         }
     });
 
+    let weak_reset = ui.as_weak();
+    let settings_reset = settings.clone();
+    ui.on_reset_vault_settings(move || {
+        if let Some(ui) = weak_reset.upgrade() {
+            let defaults = {
+                let s = settings_reset.borrow();
+                s.defaults.clone().unwrap_or_else(|| s.prefs())
+            };
+            ui.set_model(defaults.model.into());
+            ui.set_system_prompt(defaults.system_prompt.into());
+            ui.set_mode(defaults.mode.into());
+            ui.set_num_ctx(defaults.num_ctx.to_string().into());
+            ui.set_status("defaults loaded — Save to apply".into());
+        }
+    });
+
     // Vault switcher in the sidebar.
     let settings_switch = settings.clone();
     let weak_switch = ui.as_weak();

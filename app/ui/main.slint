@@ -507,6 +507,7 @@ export component AppWindow inherits Window {
     callback open-settings(int);
     callback save-vault-settings(string, string, string, string);
     callback save-global-settings(string, string, string, string, string);
+    callback reset-vault-settings();
     callback toggle-anchor(string);
     callback switch-vault(string);
     callback remove-vault(string);
@@ -859,6 +860,9 @@ export component AppWindow inherits Window {
         }
         save-global-clicked(keepalive, model, nctx, mode, prompt) => {
             root.save-global-settings(keepalive, model, nctx, mode, prompt);
+        }
+        reset-vault-clicked => {
+            root.reset-vault-settings();
         }
     }
 
