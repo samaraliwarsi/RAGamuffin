@@ -88,6 +88,8 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
     Allo font files are imported in `main.slint` and embedded at compile time; changing typeface
     is a file replacement plus the import/`default-font-family` name. Use the custom controls in
     `ui/controls.slint` (`AppButton`, `AppInput`, `AppComboBox`) instead of `std-widgets` ones.
+    Buttons use `variant`: `secondary` (default), `primary`, `danger`, `quiet`, `quiet-danger`;
+    disabled state is neutral surface + faint text, not reduced opacity.
 
 ## Common tasks
 

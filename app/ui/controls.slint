@@ -1,27 +1,46 @@
 import { Theme } from "theme.slint";
 
+// Button variants:
+//   secondary   - default surface with a border
+//   primary     - accent fill, for the main action of a surface
+//   danger      - solid red fill, for the final destructive action
+//   quiet       - borderless action row (sidebar); hover gives it a surface
+//   quiet-danger- outlined red action (clear chat in the sidebar)
 export component AppButton inherits Rectangle {
     in property <string> text: "";
-    in property <bool> primary: false;
-    in property <bool> danger: false;
-    in property <bool> ghost: false;
+    in property <string> variant: "secondary";
     in property <bool> enabled: true;
     callback clicked();
 
+    property <bool> is-primary: variant == "primary";
+    property <bool> is-danger: variant == "danger";
+    property <bool> is-quiet: variant == "quiet";
+    property <bool> is-quiet-danger: variant == "quiet-danger";
+    property <bool> hovered: area.has-hover && enabled;
+
     height: Theme.control-md;
     border-radius: Theme.radius-sm;
-    border-width: root.ghost ? 0px : 1px;
-    border-color: root.danger ? Theme.danger-border : (root.primary ? Theme.accent-fill : Theme.border-strong);
-    background: !root.enabled
-        ? Theme.raised
-        : root.danger
-            ? (area.has-hover ? Theme.danger-hover : Theme.danger-fill)
-            : root.primary
-                ? (area.has-hover ? Theme.accent-fill-hover : Theme.accent-fill)
-                : root.ghost
-                    ? (area.has-hover ? Theme.hover : transparent)
-                    : (area.has-hover ? Theme.selected : Theme.raised);
-    opacity: root.enabled ? 1.0 : 0.45;
+    border-width: is-quiet ? 0px : 1px;
+    border-color: !enabled
+        ? Theme.border
+        : is-quiet-danger
+            ? Theme.danger-border
+            : is-primary
+                ? Theme.accent-fill
+                : is-danger
+                    ? Theme.danger-fill
+                    : Theme.border-strong;
+    background: !enabled
+        ? Theme.chrome
+        : is-primary
+            ? (hovered ? Theme.accent-fill-hover : Theme.accent-fill)
+            : is-danger
+                ? (hovered ? Theme.danger-hover : Theme.danger-fill)
+                : is-quiet-danger
+                    ? (hovered ? Theme.danger-soft : transparent)
+                    : is-quiet
+                        ? (hovered ? Theme.hover : transparent)
+                        : (hovered ? Theme.selected : Theme.raised);
 
     fs := FocusScope {
         width: 100%;
@@ -40,9 +59,17 @@ export component AppButton inherits Rectangle {
 
     Text {
         text: root.text;
-        color: root.primary || root.danger ? Theme.text-strong : (root.ghost ? Theme.text-secondary : Theme.text);
+        color: !root.enabled
+            ? Theme.text-faint
+            : root.is-primary || root.is-danger
+                ? Theme.text-strong
+                : root.is-quiet-danger
+                    ? Theme.danger
+                    : root.is-quiet
+                        ? (root.hovered ? Theme.text : Theme.text-secondary)
+                        : Theme.text;
         font-size: Theme.font-body-small;
-        font-weight: root.ghost ? Theme.weight-regular : Theme.weight-medium;
+        font-weight: root.is-primary || root.is-danger ? Theme.weight-semibold : Theme.weight-regular;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -84,6 +111,7 @@ export component AppInput inherits Rectangle {
         enabled: root.enabled;
         color: Theme.text;
         font-size: Theme.font-body;
+        vertical-alignment: center;
 
         accepted => { root.accepted(root.text); }
     }
@@ -112,11 +140,11 @@ export component AppComboBox inherits Rectangle {
     border-radius: Theme.radius-sm;
     border-width: 1px;
     border-color: root.enabled ? Theme.border-strong : Theme.border;
-    opacity: root.enabled ? 1.0 : 0.45;
+    opacity: root.enabled ? 1.0 : 1.0;
 
     Text {
         text: root.current-value;
-        color: Theme.text;
+        color: root.enabled ? Theme.text : Theme.text-faint;
         font-size: Theme.font-body-small;
         x: Theme.space-2;
         width: parent.width - 3 * Theme.space-2;
@@ -126,7 +154,7 @@ export component AppComboBox inherits Rectangle {
 
     Text {
         text: "⌄";
-        color: Theme.text-muted;
+        color: root.enabled ? Theme.text-muted : Theme.text-faint;
         font-size: Theme.font-small;
         x: parent.width - Theme.space-4;
         y: (parent.height - self.height) / 2;

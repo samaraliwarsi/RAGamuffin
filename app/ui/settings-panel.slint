@@ -40,44 +40,56 @@ export component SettingsPanel inherits Rectangle {
             padding: Theme.space-5;
             spacing: 10px;
 
-            HorizontalLayout {
-                spacing: 6px;
+            Rectangle {
+                width: 190px;
+                height: Theme.control-md;
+                border-radius: Theme.radius-sm;
+                border-width: 1px;
+                border-color: Theme.border;
+                background: Theme.surface;
 
-                Rectangle {
-                    width: 90px;
-                    height: 28px;
-                    border-radius: Theme.radius-sm;
-                    background: root.tab == 0 ? Theme.selected : Theme.raised;
+                HorizontalLayout {
+                    padding: 2px;
+                    spacing: 2px;
 
-                    TouchArea {
-                        clicked => { root.tab = 0; }
+                    vault-tab := Rectangle {
+                        width: 91px;
+                        border-radius: Theme.radius-sm;
+                        background: root.tab == 0
+                            ? Theme.selected
+                            : (vault-tab-area.has-hover ? Theme.hover : transparent);
+
+                        vault-tab-area := TouchArea {
+                            clicked => { root.tab = 0; }
+                        }
+
+                        Text {
+                            text: "Vault";
+                            color: root.tab == 0 ? Theme.text : Theme.text-secondary;
+                            font-size: Theme.font-small;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
                     }
 
-                    Text {
-                        text: "Vault";
-                        color: root.tab == 0 ? Theme.text-strong : Theme.text-muted;
-                        font-size: Theme.font-small;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                }
+                    global-tab := Rectangle {
+                        width: 91px;
+                        border-radius: Theme.radius-sm;
+                        background: root.tab == 1
+                            ? Theme.selected
+                            : (global-tab-area.has-hover ? Theme.hover : transparent);
 
-                Rectangle {
-                    width: 90px;
-                    height: 28px;
-                    border-radius: Theme.radius-sm;
-                    background: root.tab == 1 ? Theme.selected : Theme.raised;
+                        global-tab-area := TouchArea {
+                            clicked => { root.tab = 1; }
+                        }
 
-                    TouchArea {
-                        clicked => { root.tab = 1; }
-                    }
-
-                    Text {
-                        text: "Global";
-                        color: root.tab == 1 ? Theme.text-strong : Theme.text-muted;
-                        font-size: Theme.font-small;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
+                        Text {
+                            text: "Global";
+                            color: root.tab == 1 ? Theme.text : Theme.text-secondary;
+                            font-size: Theme.font-small;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
                     }
                 }
             }
@@ -219,7 +231,7 @@ export component SettingsPanel inherits Rectangle {
                 Rectangle { horizontal-stretch: 1; }
                 AppButton {
                     text: "Save";
-                    primary: true;
+                    variant: "primary";
                     width: 110px;
                     clicked => {
                         if (root.tab == 0) {

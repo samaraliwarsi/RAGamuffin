@@ -443,24 +443,11 @@ component ClearConfirm inherits Rectangle {
                     clicked => { root.cancel(); }
                 }
 
-                Rectangle {
+                AppButton {
+                    text: "Clear chat";
+                    variant: "danger";
                     width: 120px;
-                    height: 30px;
-                    border-radius: Theme.radius-sm;
-                    background: confirm-area.has-hover ? Theme.danger-hover : Theme.danger-fill;
-
-                    confirm-area := TouchArea {
-                        clicked => { root.confirm(); }
-                    }
-
-                    Text {
-                        text: "Clear chat";
-                        color: Theme.text-strong;
-                        font-size: Theme.font-body-small;
-                        font-weight: Theme.weight-semibold;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
+                    clicked => { root.confirm(); }
                 }
             }
         }
@@ -609,36 +596,23 @@ export component AppWindow inherits Window {
 
                 AppButton {
                     text: "Commands  ·  Ctrl+P";
-                    ghost: true;
+                    variant: "secondary";
                     horizontal-stretch: 1;
                     clicked => { root.palette-requested(); }
                 }
 
                 AppButton {
                     text: "Vault settings";
-                    ghost: true;
+                    variant: "secondary";
                     horizontal-stretch: 1;
                     clicked => { root.open-settings(0); }
                 }
 
-                Rectangle {
-                    height: 32px;
-                    border-radius: Theme.radius-sm;
-                    border-width: 1px;
-                    border-color: Theme.danger-border;
-                    background: clear-area.has-hover ? Theme.danger-soft : transparent;
-
-                    clear-area := TouchArea {
-                        clicked => { root.confirm-clear-open = true; }
-                    }
-
-                    Text {
-                        text: "Clear chat";
-                        color: Theme.danger;
-                        font-size: Theme.font-body-small;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
+                AppButton {
+                    text: "Clear chat";
+                    variant: "quiet-danger";
+                    horizontal-stretch: 1;
+                    clicked => { root.confirm-clear-open = true; }
                 }
 
                 Rectangle { height: 1px; background: Theme.border; }
@@ -743,7 +717,7 @@ export component AppWindow inherits Window {
 
                 AppButton {
                     text: "Hide sidebar";
-                    ghost: true;
+                    variant: "secondary";
                     horizontal-stretch: 1;
                     clicked => { root.sidebar-open = false; }
                 }
@@ -764,7 +738,7 @@ export component AppWindow inherits Window {
 
                     if (!root.sidebar-open) : AppButton {
                         text: "☰";
-                        ghost: true;
+                        variant: "quiet";
                         width: 36px;
                         clicked => { root.sidebar-open = true; }
                     }
@@ -844,7 +818,7 @@ export component AppWindow inherits Window {
 
                     AppButton {
                         text: root.is-loading ? "Stop" : "Send";
-                        primary: true;
+                        variant: "primary";
                         width: 90px;
                         enabled: root.is-loading || root.current-input != "";
                         clicked => {
