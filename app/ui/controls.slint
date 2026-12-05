@@ -1,4 +1,5 @@
 import { Theme } from "theme.slint";
+import { ScrollView } from "std-widgets.slint";
 
 // Button variants:
 //   secondary   - default surface with a border
@@ -129,6 +130,65 @@ export component AppInput inherits Rectangle {
         font-size: Theme.font-body;
         x: Theme.space-2;
         y: (parent.height - self.height) / 2;
+    }
+}
+
+export component AppTextArea inherits Rectangle {
+    in-out property <string> text: "";
+    in property <string> placeholder: "";
+    in property <bool> enabled: true;
+    in property <length> area-height: 120px;
+
+    height: root.area-height;
+    background: Theme.bg;
+    border-radius: Theme.radius-sm;
+
+    public function focus-input() {
+        content.focus();
+    }
+
+    view := ScrollView {
+        x: Theme.space-2;
+        y: Theme.space-2;
+        width: parent.width - 2 * Theme.space-2;
+        height: parent.height - 2 * Theme.space-2;
+        content-width: self.visible-width;
+        content-height: max(self.visible-height, content.preferred-height);
+
+        content := TextInput {
+            width: view.visible-width;
+            text <=> root.text;
+            single-line: false;
+            wrap: word-wrap;
+            enabled: root.enabled;
+            color: Theme.text;
+            font-size: Theme.font-body;
+            page-height: view.visible-height;
+
+            cursor-position-changed(pos) => {
+                if (pos.y + view.content-y < 0px) {
+                    view.content-y = min(0px, -pos.y);
+                } else if (pos.y + view.content-y > view.visible-height - 20px) {
+                    view.content-y = min(0px, view.visible-height - pos.y - 20px);
+                }
+            }
+        }
+    }
+
+    if (root.text == "" && !content.has-focus) : Text {
+        text: root.placeholder;
+        color: Theme.text-faint;
+        font-size: Theme.font-body;
+        x: Theme.space-2;
+        y: Theme.space-2;
+    }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-width: 1px;
+        border-radius: Theme.radius-sm;
+        border-color: content.has-focus ? Theme.accent : Theme.border;
     }
 }
 

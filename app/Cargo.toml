@@ -1,6 +1,6 @@
 [package]
 name = "ragamuffin"
-version = "0.6.3"
+version = "0.6.4"
 edition = "2021"
 default-run = "ragamuffin"
 build = "build.rs"

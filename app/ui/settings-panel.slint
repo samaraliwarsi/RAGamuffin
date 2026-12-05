@@ -1,5 +1,4 @@
-import { AppButton, AppComboBox, AppInput } from "controls.slint";
-import { TextEdit } from "std-widgets.slint";
+import { AppButton, AppComboBox, AppInput, AppTextArea } from "controls.slint";
 import { Theme } from "theme.slint";
 
 export component SettingsPanel inherits Rectangle {
@@ -125,8 +124,8 @@ export component SettingsPanel inherits Rectangle {
                 }
 
                 Text { text: "System prompt for this vault"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                TextEdit {
-                    height: 120px;
+                AppTextArea {
+                    area-height: 120px;
                     text <=> root.system-prompt;
                 }
 
@@ -212,8 +211,8 @@ export component SettingsPanel inherits Rectangle {
                 }
 
                 Text { text: "System prompt"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                TextEdit {
-                    height: 110px;
+                AppTextArea {
+                    area-height: 110px;
                     text <=> root.default-system-prompt;
                 }
             }
