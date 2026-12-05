@@ -89,6 +89,12 @@ Ollama for chat and embeddings.
   formatting; headings, code fences, quotes, rules and tables are dedicated elements.
 - `SettingsPanel` is an overlay bound two-way to the window properties; Rust persists it on
   Save.
+- `CommandPalette` is a Rust-backed action list: `palette_commands()` builds the rows (with
+  enabled state and vault entries), the query filters them in Rust, and `palette-run` dispatches
+  by command id. Shortcuts live on the root `FocusScope` as `KeyBinding`s plus a key handler for
+  `Ctrl+,` and `Esc`.
+- `ClearConfirm` is the destructive-action sheet; both the sidebar button and the palette route
+  to it instead of clearing immediately.
 - Copy buttons use `arboard`; stop generation uses an `AtomicBool` checked by the stream loop;
   the instance lock is an exclusive file lock in AppData.
 

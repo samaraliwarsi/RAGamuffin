@@ -77,6 +77,10 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
    console. Don't put `println!`-based flows in the GUI binary.
 10. **Settings are global** (AppData), not per vault. Model, `num_ctx`, keep-alive, mode, system
     prompt and the vault list apply everywhere.
+11. **Command palette actions come from one table.** Add entries in `palette_commands()`
+    (`src/main.rs`) and dispatch them in the `palette-run` handler; the keyboard shortcuts in
+    `ui/main.slint` call the same actions. Destructive actions must go through `ClearConfirm`,
+    never fire directly.
 
 ## Common tasks
 
@@ -90,6 +94,8 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
   k=60 unless you have a reason.
 - **Add a chat block type:** `markdown.rs` (parse), `main.slint` (struct + `BlockView`), and
   `to_message_data` in `main.rs`.
+- **Add a palette command:** add a row in `palette_commands()`, dispatch its id in the
+  `palette-run` handler, and add a matching shortcut if it deserves one.
 - **Change the app icon:** replace `ui/icon.png` and regenerate `ui/icon.ico`; `build.rs` embeds
   the ICO and version info into both executables with `rc.exe`.
 

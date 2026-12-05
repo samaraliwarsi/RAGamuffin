@@ -3,6 +3,12 @@
 The Windows desktop application: Rust + Slint front end, SQLite storage, and Ollama for chat and
 embeddings. The earlier Python prototype has been removed; this crate is the product.
 
+![Render check](render-check.png)
+
+![Command palette](palette-check.png)
+
+![Settings panel](settings-check.png)
+
 ## Features
 
 - **Hybrid retrieval:** SQLite FTS5 BM25 plus embedding cosine, fused with Reciprocal Rank
@@ -14,6 +20,9 @@ embeddings. The earlier Python prototype has been removed; this crate is the pro
   that removes deleted or newly ignored files from the index.
 - **UI:** block-rendered Markdown (headings, lists, quotes, code fences, tables), thinking
   indicator, stop generation, copy buttons, anchor sidebar, vault switcher, settings panel.
+- **Command palette and shortcuts:** `Ctrl+P` opens a searchable action list; `Ctrl+B` toggles
+  the sidebar; `Ctrl+,` opens settings; `Ctrl+Shift+C` copies the last answer; `Esc` closes the
+  palette, settings or a confirmation. Clearing the chat requires confirmation.
 - **Persistence:** chat history in the same database; settings in AppData.
 - **Single instance:** a file lock in AppData.
 - **Second launch focuses the running window** instead of silently exiting.

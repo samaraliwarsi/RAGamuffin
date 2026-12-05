@@ -31,6 +31,13 @@ export struct VaultEntry {
     path: string,
     active: bool,
 }
+
+export struct CommandItem {
+    id: string,
+    label: string,
+    shortcut: string,
+    enabled: bool,
+}
 component BlockView inherits Rectangle {
     in property <Block> block;
 
@@ -229,6 +236,229 @@ component MessageView inherits Rectangle {
     }
 }
 
+component CommandPalette inherits Rectangle {
+    in-out property <[CommandItem]> commands: [];
+    in-out property <string> query: "";
+    in-out property <int> selected: 0;
+
+    callback query-changed(string);
+    callback run-command(string);
+    callback close-requested();
+
+    width: 100%;
+    height: 100%;
+    background: #00000088;
+
+    pure function current() -> int {
+        if (root.commands.length == 0) { return 0; }
+        return min(max(root.selected, 0), root.commands.length - 1);
+    }
+
+    public function focus-input() {
+        input.focus();
+    }
+
+    TouchArea {
+        clicked => { root.close-requested(); }
+    }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 90px;
+        width: 560px;
+        height: 380px;
+        background: #252526;
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: #3d3d3d;
+
+        VerticalLayout {
+            padding: 10px;
+            spacing: 8px;
+
+            Rectangle {
+                height: 34px;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: #3d3d3d;
+                background: #1e1e1e;
+
+                input := TextInput {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    height: parent.height;
+                    text <=> root.query;
+                    single-line: true;
+                    font-size: 14px;
+                    color: #eeeeee;
+
+                    edited => { root.query-changed(root.query); }
+
+                    key-pressed(event) => {
+                        if (event.text == Key.DownArrow) {
+                            if (root.commands.length > 0) {
+                                root.selected = Math.mod(root.current() + 1, root.commands.length);
+                            }
+                            return accept;
+                        }
+                        if (event.text == Key.UpArrow) {
+                            if (root.commands.length > 0) {
+                                root.selected = Math.mod(root.current() + root.commands.length - 1, root.commands.length);
+                            }
+                            return accept;
+                        }
+                        if (event.text == Key.Return) {
+                            if (root.commands.length > 0) {
+                                root.run-command(root.commands[root.current()].id);
+                            }
+                            return accept;
+                        }
+                        if (event.text == Key.Escape) {
+                            root.close-requested();
+                            return accept;
+                        }
+                        return reject;
+                    }
+                }
+
+                if (root.query == "") : Text {
+                    text: "Type a command…";
+                    color: #777777;
+                    font-size: 14px;
+                    x: 10px;
+                    y: (parent.height - self.height) / 2;
+                }
+            }
+
+            ScrollView {
+                vertical-stretch: 1;
+
+                VerticalLayout {
+                    spacing: 1px;
+
+                    for cmd[index] in root.commands : Rectangle {
+                        height: 32px;
+                        border-radius: 4px;
+                        background: index == root.current() ? #3a3a3a : (row.has-hover ? #2f2f2f : transparent);
+                        opacity: cmd.enabled ? 1.0 : 0.4;
+
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 8px;
+                            spacing: 8px;
+
+                            Text {
+                                text: cmd.label;
+                                color: #e6e6e6;
+                                font-size: 13px;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                            }
+
+                            Text {
+                                text: cmd.shortcut;
+                                color: #777777;
+                                font-size: 11px;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        row := TouchArea {
+                            clicked => {
+                                if (cmd.enabled) {
+                                    root.run-command(cmd.id);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                text: "↑↓ navigate · Enter run · Esc close";
+                color: #666666;
+                font-size: 11px;
+            }
+        }
+    }
+}
+
+component ClearConfirm inherits Rectangle {
+    callback confirm();
+    callback cancel();
+
+    width: 100%;
+    height: 100%;
+    background: #00000099;
+
+    TouchArea {
+        clicked => { root.cancel(); }
+    }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 420px;
+        height: 190px;
+        background: #252526;
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: #3d3d3d;
+
+        VerticalLayout {
+            padding: 18px;
+            spacing: 12px;
+
+            Text {
+                text: "Clear chat?";
+                color: #f2f2f2;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+            Text {
+                text: "This removes every message in this vault's history. It cannot be undone.";
+                color: #bbbbbb;
+                font-size: 13px;
+                wrap: word-wrap;
+                vertical-stretch: 1;
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+
+                Rectangle { horizontal-stretch: 1; }
+
+                Button {
+                    text: "Cancel";
+                    clicked => { root.cancel(); }
+                }
+
+                Rectangle {
+                    width: 120px;
+                    height: 30px;
+                    border-radius: 4px;
+                    background: confirm-area.has-hover ? #d33b30 : #bd2f26;
+
+                    confirm-area := TouchArea {
+                        clicked => { root.confirm(); }
+                    }
+
+                    Text {
+                        text: "Clear chat";
+                        color: #ffffff;
+                        font-size: 13px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
 export component AppWindow inherits Window {
     title: "RAGamuffin";
     icon: @image-url("icon.png");
@@ -245,6 +475,11 @@ export component AppWindow inherits Window {
     in-out property <[AnchorFile]> anchors: [];
     in-out property <[VaultEntry]> vaults: [];
     in-out property <bool> is-syncing: false;
+    in-out property <bool> palette-open: false;
+    in-out property <string> palette-query: "";
+    in-out property <int> palette-selected: 0;
+    in-out property <[CommandItem]> commands: [];
+    in-out property <bool> confirm-clear-open: false;
 
     // Static list: replacing a ComboBox model after startup resets its selection
     // (slint-ui/slint#11970), so this is populated here rather than from Rust.
@@ -264,14 +499,29 @@ export component AppWindow inherits Window {
     callback open-settings();
     callback save-settings(string, string, string, string, string);
     callback toggle-anchor(string);
-    callback clear-history();
     callback switch-vault(string);
     callback remove-vault(string);
     callback copy-text(string);
+    callback palette-requested();
+    callback palette-query-changed(string);
+    callback palette-run(string);
+    callback palette-close();
+    callback copy-last();
+    callback confirm-clear();
 
     // The ComboBox takes focus back when its popup closes, so the focus border
     // lingers. Hand focus to the input just after that.
     property <bool> focus-input-pending: false;
+
+    init => { root.focus-input-pending = true; }
+
+    changed palette-open => {
+        if (root.palette-open) {
+            palette.focus-input();
+        } else {
+            input.focus();
+        }
+    }
 
     Timer {
         interval: 30ms;
@@ -282,7 +532,40 @@ export component AppWindow inherits Window {
         }
     }
 
-    HorizontalLayout {
+    FocusScope {
+        width: parent.width;
+        height: parent.height;
+
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                if (root.confirm-clear-open) { root.confirm-clear-open = false; return accept; }
+                if (root.palette-open) { root.palette-close(); return accept; }
+                if (root.settings-open) { root.settings-open = false; return accept; }
+                return reject;
+            }
+            if (event.modifiers.control && event.text == ",") {
+                root.open-settings();
+                return accept;
+            }
+            return reject;
+        }
+
+        KeyBinding {
+            keys: @keys(Control + P);
+            activated => { root.palette-requested(); }
+        }
+
+        KeyBinding {
+            keys: @keys(Control + B);
+            activated => { root.sidebar-open = !root.sidebar-open; }
+        }
+
+        KeyBinding {
+            keys: @keys(Control + Shift + C);
+            activated => { root.copy-last(); }
+        }
+
+        HorizontalLayout {
         // Sidebar
         Rectangle {
             width: root.sidebar-open ? 240px : 0px;
@@ -301,13 +584,33 @@ export component AppWindow inherits Window {
                 }
 
                 Button {
+                    text: "Commands  ·  Ctrl+P";
+                    clicked => { root.palette-requested(); }
+                }
+
+                Button {
                     text: "Settings";
                     clicked => { root.open-settings(); }
                 }
 
-                Button {
-                    text: "Clear chat";
-                    clicked => { root.clear-history(); }
+                Rectangle {
+                    height: 32px;
+                    border-radius: 4px;
+                    border-width: 1px;
+                    border-color: #7a2a2a;
+                    background: clear-area.has-hover ? #4a1f1f : transparent;
+
+                    clear-area := TouchArea {
+                        clicked => { root.confirm-clear-open = true; }
+                    }
+
+                    Text {
+                        text: "Clear chat";
+                        color: #e57373;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
                 }
 
                 Rectangle { height: 1px; background: #333333; }
@@ -532,5 +835,23 @@ export component AppWindow inherits Window {
         save-clicked(path, prompt, mode, keepalive, nctx) => {
             root.save-settings(path, prompt, mode, keepalive, nctx);
         }
+    }
+
+    palette := CommandPalette {
+        visible: root.palette-open;
+        commands: root.commands;
+        query <=> root.palette-query;
+        selected <=> root.palette-selected;
+
+        query-changed(text) => { root.palette-query-changed(text); }
+        run-command(id) => { root.palette-run(id); }
+        close-requested => { root.palette-close(); }
+    }
+
+    ClearConfirm {
+        visible: root.confirm-clear-open;
+        confirm => { root.confirm-clear(); }
+        cancel => { root.confirm-clear-open = false; }
+    }
     }
 }

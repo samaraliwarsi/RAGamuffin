@@ -254,6 +254,119 @@ fn load_vault_state(
     }
 }
 
+fn command(id: &str, label: &str, shortcut: &str) -> CommandItem {
+    CommandItem {
+        id: id.into(),
+        label: label.into(),
+        shortcut: shortcut.into(),
+        enabled: true,
+    }
+}
+
+fn palette_commands(messages: &[UiMsg], s: &settings::Settings) -> Vec<CommandItem> {
+    let mut commands = vec![
+        command("settings", "Open Settings…", "Ctrl+,"),
+        command("sync", "Sync vault", ""),
+        command("clear", "Clear chat…", ""),
+        command("sidebar", "Toggle sidebar", "Ctrl+B"),
+        command("copy-last", "Copy last answer", "Ctrl+Shift+C"),
+        command("focus", "Focus input", ""),
+        command("open-folder", "Open vault folder", ""),
+        command("quit", "Quit", ""),
+    ];
+    let has_assistant = messages
+        .iter()
+        .any(|message| message.role == "assistant" && !message.text.trim().is_empty());
+    commands[1].enabled = !s.vault_path.trim().is_empty();
+    commands[2].enabled = !messages.is_empty();
+    commands[4].enabled = has_assistant;
+    commands[6].enabled = !s.vault_path.trim().is_empty();
+    for vault in &s.known_vaults {
+        if vault != &s.vault_path {
+            commands.push(CommandItem {
+                id: format!("switch:{vault}").into(),
+                label: format!("Switch vault → {}", vault_name(vault)).into(),
+                shortcut: "".into(),
+                enabled: true,
+            });
+        }
+    }
+    commands
+}
+
+fn filtered_commands(all: &[CommandItem], query: &str) -> Vec<CommandItem> {
+    let terms: Vec<String> = query
+        .to_lowercase()
+        .split_whitespace()
+        .map(str::to_string)
+        .collect();
+    if terms.is_empty() {
+        return all.to_vec();
+    }
+    all.iter()
+        .filter(|command| {
+            let label = command.label.to_lowercase();
+            terms.iter().all(|term| label.contains(term))
+        })
+        .cloned()
+        .collect()
+}
+
+fn set_palette_model(ui: &AppWindow, commands: Vec<CommandItem>) {
+    ui.set_commands(ModelRc::from(Rc::new(VecModel::from(commands))));
+}
+
+fn copy_last_answer(ui: &AppWindow, messages: &[UiMsg]) {
+    if let Some(text) = messages
+        .iter()
+        .rev()
+        .find(|message| message.role == "assistant" && !message.text.is_empty())
+        .map(|message| message.text.clone())
+    {
+        if let Ok(mut clipboard) = arboard::Clipboard::new() {
+            if clipboard.set_text(text).is_ok() {
+                ui.set_status("copied last answer".into());
+            }
+        }
+    }
+}
+
+fn open_settings(ui: &AppWindow, s: &settings::Settings) {
+    sync_settings_to_ui(ui, s);
+    ui.set_settings_open(true);
+}
+
+fn clear_chat(ui: &AppWindow, messages: &Rc<RefCell<Vec<UiMsg>>>, s: &settings::Settings) {
+    messages.borrow_mut().clear();
+    rebuild(ui, &messages.borrow());
+    save_messages(&paths::current_db(s), &[]);
+}
+
+fn switch_to_vault(
+    ui: &AppWindow,
+    settings: &Rc<RefCell<settings::Settings>>,
+    messages: &Rc<RefCell<Vec<UiMsg>>>,
+    anchors: &Rc<RefCell<Vec<(String, bool)>>>,
+    path: &str,
+) {
+    let switched = {
+        let mut s = settings.borrow_mut();
+        if path == s.vault_path {
+            None
+        } else {
+            s.vault_path = path.to_string();
+            settings::remember_vault(&mut s);
+            settings::save(&s);
+            Some(s.clone())
+        }
+    };
+    if let Some(s) = switched {
+        sync_settings_to_ui(ui, &s);
+        refresh_vaults(ui, &s);
+        load_vault_state(ui, messages, anchors, &s);
+    }
+}
+
 // ---------------------------------------------------------------- GUI
 
 fn gui() -> Result<(), slint::PlatformError> {
@@ -270,6 +383,7 @@ fn gui() -> Result<(), slint::PlatformError> {
 
     let messages: Rc<RefCell<Vec<UiMsg>>> = Rc::new(RefCell::new(Vec::new()));
     let anchors: Rc<RefCell<Vec<(String, bool)>>> = Rc::new(RefCell::new(Vec::new()));
+    let all_commands: Rc<RefCell<Vec<CommandItem>>> = Rc::new(RefCell::new(Vec::new()));
     let (tx, rx) = channel::<Ev>();
     let rx = Rc::new(RefCell::new(rx));
     let cancel = Arc::new(AtomicBool::new(false));
@@ -342,8 +456,7 @@ fn gui() -> Result<(), slint::PlatformError> {
     let settings_open = settings.clone();
     ui.on_open_settings(move || {
         if let Some(ui) = weak_settings.upgrade() {
-            sync_settings_to_ui(&ui, &settings_open.borrow());
-            ui.set_settings_open(true);
+            open_settings(&ui, &settings_open.borrow());
         }
     });
 
@@ -389,21 +502,14 @@ fn gui() -> Result<(), slint::PlatformError> {
     let messages_switch = messages.clone();
     let anchors_switch = anchors.clone();
     ui.on_switch_vault(move |path| {
-        let switched = {
-            let mut s = settings_switch.borrow_mut();
-            if path == s.vault_path {
-                None
-            } else {
-                s.vault_path = path.to_string();
-                settings::remember_vault(&mut s);
-                settings::save(&s);
-                Some(s.clone())
-            }
-        };
-        if let (Some(ui), Some(s)) = (weak_switch.upgrade(), switched) {
-            sync_settings_to_ui(&ui, &s);
-            refresh_vaults(&ui, &s);
-            load_vault_state(&ui, &messages_switch, &anchors_switch, &s);
+        if let Some(ui) = weak_switch.upgrade() {
+            switch_to_vault(
+                &ui,
+                &settings_switch,
+                &messages_switch,
+                &anchors_switch,
+                path.as_str(),
+            );
         }
     });
 
@@ -450,18 +556,6 @@ fn gui() -> Result<(), slint::PlatformError> {
         }
         if let Some(ui) = weak_anchor.upgrade() {
             set_anchor_model(&ui, &anchors_toggle.borrow());
-        }
-    });
-
-    // Clear chat.
-    let msgs_clear = messages.clone();
-    let weak_clear = ui.as_weak();
-    let settings_clear = settings.clone();
-    ui.on_clear_history(move || {
-        msgs_clear.borrow_mut().clear();
-        if let Some(ui) = weak_clear.upgrade() {
-            rebuild(&ui, &msgs_clear.borrow());
-            save_messages(&paths::current_db(&settings_clear.borrow()), &[]);
         }
     });
 
@@ -545,6 +639,96 @@ fn gui() -> Result<(), slint::PlatformError> {
     ui.on_copy_text(|text| {
         if let Ok(mut clipboard) = arboard::Clipboard::new() {
             let _ = clipboard.set_text(text.to_string());
+        }
+    });
+
+    // Command palette.
+    let weak_palette = ui.as_weak();
+    let commands_all = all_commands.clone();
+    let messages_palette = messages.clone();
+    let settings_palette = settings.clone();
+    ui.on_palette_requested(move || {
+        let Some(ui) = weak_palette.upgrade() else { return };
+        if ui.get_palette_open() {
+            ui.set_palette_open(false);
+            return;
+        }
+        ui.set_palette_query("".into());
+        ui.set_palette_selected(0);
+        let commands = palette_commands(&messages_palette.borrow(), &settings_palette.borrow());
+        *commands_all.borrow_mut() = commands.clone();
+        set_palette_model(&ui, commands);
+        ui.set_palette_open(true);
+    });
+
+    let weak_query = ui.as_weak();
+    let commands_query = all_commands.clone();
+    ui.on_palette_query_changed(move |query| {
+        if let Some(ui) = weak_query.upgrade() {
+            let filtered = filtered_commands(&commands_query.borrow(), query.as_str());
+            ui.set_palette_selected(0);
+            set_palette_model(&ui, filtered);
+        }
+    });
+
+    let weak_run = ui.as_weak();
+    let settings_run = settings.clone();
+    let messages_run = messages.clone();
+    let anchors_run = anchors.clone();
+    ui.on_palette_run(move |id| {
+        let Some(ui) = weak_run.upgrade() else { return };
+        ui.set_palette_open(false);
+        let id = id.to_string();
+        match id.as_str() {
+            "settings" => open_settings(&ui, &settings_run.borrow()),
+            "sync" => ui.invoke_sync_vault(),
+            "clear" => ui.set_confirm_clear_open(true),
+            "sidebar" => {
+                let open = ui.get_sidebar_open();
+                ui.set_sidebar_open(!open);
+            }
+            "copy-last" => copy_last_answer(&ui, &messages_run.borrow()),
+            "focus" => {}
+            "open-folder" => {
+                let vault = settings::vault_path(&settings_run.borrow());
+                if vault.is_dir() {
+                    let _ = std::process::Command::new("explorer").arg(&vault).spawn();
+                }
+            }
+            "quit" => {
+                let _ = slint::quit_event_loop();
+            }
+            other if other.starts_with("switch:") => {
+                let path = &other["switch:".len()..];
+                switch_to_vault(&ui, &settings_run, &messages_run, &anchors_run, path);
+            }
+            _ => {}
+        }
+    });
+
+    let weak_palette_close = ui.as_weak();
+    ui.on_palette_close(move || {
+        if let Some(ui) = weak_palette_close.upgrade() {
+            ui.set_palette_open(false);
+        }
+    });
+
+    let weak_confirm = ui.as_weak();
+    let messages_confirm = messages.clone();
+    let settings_confirm = settings.clone();
+    ui.on_confirm_clear(move || {
+        if let Some(ui) = weak_confirm.upgrade() {
+            clear_chat(&ui, &messages_confirm, &settings_confirm.borrow());
+            ui.set_confirm_clear_open(false);
+            ui.set_status("chat cleared".into());
+        }
+    });
+
+    let weak_copy_last = ui.as_weak();
+    let messages_copy = messages.clone();
+    ui.on_copy_last(move || {
+        if let Some(ui) = weak_copy_last.upgrade() {
+            copy_last_answer(&ui, &messages_copy.borrow());
         }
     });
 

@@ -23,6 +23,8 @@ The app is a single native Windows binary (Rust + Slint) that talks to a local O
 - **Anchors:** force specific notes into the context window.
 - **Settings:** model picker, context window, keep-alive, Strict/Creative, system prompt.
 - **Persistent history, stop generation, copy any message, single instance.**
+- **Keyboard-first:** `Ctrl+P` command palette, `Ctrl+B` sidebar, `Ctrl+,` settings,
+  `Ctrl+Shift+C` copy the last answer.
 - **Lightweight:** about 80 MB working set and a 20 MB binary.
 
 ## Prerequisites
@@ -103,6 +105,10 @@ clean slate.
 3. Open **Settings**, set the vault or project path, and **Save**.
 4. Press **Sync vault** to build the index.
 5. Ask questions. Toggle anchors in the sidebar to force notes into context.
+
+Press **Ctrl+P** for the command palette (search and run any action), **Ctrl+B** to toggle the
+sidebar, **Ctrl+,** for settings, and **Ctrl+Shift+C** to copy the last answer. Clearing the chat
+asks for confirmation.
 
 ## Excluding files
 
