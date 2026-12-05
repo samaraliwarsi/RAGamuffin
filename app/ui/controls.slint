@@ -147,6 +147,84 @@ export component AppInput inherits Rectangle {
     }
 }
 
+component AppScrollBar inherits Rectangle {
+    in-out property <length> maximum;
+    in-out property <length> page-size;
+    in-out property <length> value;
+
+    property <length> thumb-height: maximum <= 0px
+        ? 0px
+        : max(24px, self.height * page-size / (maximum + page-size));
+    visible: maximum > 0px;
+    width: self.visible ? (bar-area.has-hover ? 8px : 6px) : 0px;
+    clip: true;
+
+    thumb := Rectangle {
+        width: 100%;
+        height: root.thumb-height;
+        border-radius: self.width / 2;
+        background: bar-area.has-hover ? Theme.text-muted : Theme.border-strong;
+        y: max(0px, min(root.height - self.height, root.height * (-root.value) / max(1px, root.maximum)));
+    }
+
+    bar-area := TouchArea {
+        property <length> start-y;
+        property <length> start-value;
+        property <length> range: max(1px, root.height - thumb.height);
+
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                self.start-y = self.mouse-y;
+                self.start-value = root.value;
+            }
+        }
+
+        moved => {
+            if (self.pressed) {
+                root.value = max(-root.maximum, min(0px, self.start-value - (self.mouse-y - self.start-y) * root.maximum / self.range));
+            }
+        }
+
+        scroll-event(event) => {
+            if (event.delta-y != 0) {
+                root.value = max(-root.maximum, min(0px, root.value + event.delta-y));
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+export component AppScrollView inherits Rectangle {
+    in-out property <length> content-y <=> view.content-y;
+    in-out property <length> content-height <=> view.content-height;
+    out property <length> visible-width <=> view.visible-width;
+    out property <length> visible-height <=> view.visible-height;
+
+    horizontal-stretch: 1;
+    vertical-stretch: 1;
+    preferred-height: 0px;
+    min-height: 0px;
+    clip: true;
+
+    view := ScrollView {
+        width: parent.width;
+        height: parent.height;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        @children
+    }
+
+    bar := AppScrollBar {
+        x: parent.width - self.width - 1px;
+        y: 2px;
+        height: parent.height - 4px;
+        maximum: view.content-height - view.visible-height;
+        page-size: view.visible-height;
+        value <=> view.content-y;
+    }
+}
+
 export component AppTextArea inherits Rectangle {
     in-out property <string> text: "";
     in property <string> placeholder: "";
@@ -161,12 +239,11 @@ export component AppTextArea inherits Rectangle {
         content.focus();
     }
 
-    view := ScrollView {
+    view := AppScrollView {
         x: Theme.space-2;
         y: Theme.space-2;
-        width: parent.width - 2 * Theme.space-2;
+        width: parent.width - 2 * Theme.space-2 - 8px;
         height: parent.height - 2 * Theme.space-2;
-        content-width: self.visible-width;
         content-height: max(self.visible-height, content.preferred-height);
 
         content := TextInput {

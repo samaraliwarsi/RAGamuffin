@@ -217,10 +217,10 @@ The install destination defaults to `D:\Apps\Ragamuffin` when a `D:` drive exist
 the type scale, spacing, control sizes and radii. Components import `Theme` and must not use raw
 hex values or ad-hoc font sizes; spacing follows 4/8/12/16/20/24.
 
-Buttons, inputs, dropdowns and the multiline prompt editor are custom components in
-`ui/controls.slint` (`AppButton`, `AppInput`, `AppTextArea`, `AppComboBox`) built on those
-tokens — keep using them instead of the default `std-widgets` equivalents so hover, focus and
-disabled states stay consistent.
+Buttons, inputs, dropdowns, the multiline prompt editor and scrolling containers are custom
+components in `ui/controls.slint` (`AppButton`, `AppInput`, `AppTextArea`, `AppComboBox`,
+`AppScrollView`) built on those tokens — keep using them instead of the default `std-widgets`
+equivalents so hover, focus and disabled states stay consistent.
 
 `AppButton` has five variants: `secondary` (default surface + border), `primary` (accent fill),
 `danger` (solid red), `quiet` (borderless row, for icon-like actions) and `quiet-danger`

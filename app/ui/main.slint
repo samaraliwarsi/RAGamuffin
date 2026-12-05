@@ -8,8 +8,8 @@ import "fonts/Allo-ThinOblique.otf";
 import "fonts/Allo-RegularOblique.otf";
 import "fonts/Allo-BoldOblique.otf";
 import { Theme } from "theme.slint";
-import { AppButton, AppComboBox, AppInput } from "controls.slint";
-import { ScrollView } from "std-widgets.slint";
+import { AppButton, AppComboBox, AppInput, AppScrollView } from "controls.slint";
+
 
 export { Theme }
 import { SettingsPanel } from "settings-panel.slint";
@@ -353,7 +353,7 @@ component CommandPalette inherits Rectangle {
                 }
             }
 
-            ScrollView {
+            AppScrollView {
                 vertical-stretch: 1;
 
                 VerticalLayout {
@@ -369,6 +369,7 @@ component CommandPalette inherits Rectangle {
                             padding-left: 8px;
                             padding-right: 8px;
                             spacing: Theme.space-2;
+                            cross-axis-alignment: center;
 
                             Image {
                                 source: root.icon-for(cmd.id);
@@ -707,7 +708,7 @@ export component AppWindow inherits Window {
                     font-size: Theme.font-small;
                 }
 
-                ScrollView {
+                AppScrollView {
                     vertical-stretch: 1;
 
                     VerticalLayout {
@@ -777,12 +778,13 @@ export component AppWindow inherits Window {
             horizontal-stretch: 1;
 
             Rectangle {
-                height: 46px;
+                height: 52px;
                 background: Theme.chrome;
 
                 HorizontalLayout {
                     padding: 10px;
                     spacing: 10px;
+                    cross-axis-alignment: center;
 
                     if (!root.sidebar-open) : AppButton {
                         text: "";
@@ -834,7 +836,7 @@ export component AppWindow inherits Window {
             Rectangle {
                 vertical-stretch: 1;
 
-                ScrollView {
+                AppScrollView {
                     VerticalLayout {
                         padding: Theme.space-5;
                         spacing: 10px;
