@@ -75,12 +75,13 @@ export component AppButton inherits Rectangle {
 
     HorizontalLayout {
         alignment: center;
+        cross-axis-alignment: center;
         spacing: Theme.space-1;
 
         if (root.show-icon) : Image {
             source: root.icon;
-            width: 16px;
-            height: 16px;
+            width: 14px;
+            height: 14px;
             colorize: root.ink-color;
         }
 
@@ -96,10 +97,7 @@ export component AppButton inherits Rectangle {
 
     area := TouchArea {
         enabled: root.enabled;
-        clicked => {
-            fs.focus();
-            root.clicked();
-        }
+        clicked => { root.clicked(); }
     }
 
     if (fs.has-focus) : Rectangle {
@@ -215,7 +213,9 @@ export component AppComboBox inherits Rectangle {
     callback changed(string);
 
     height: Theme.control-md;
-    background: root.enabled ? Theme.raised : Theme.chrome;
+    background: root.enabled
+        ? (area.has-hover ? Theme.selected : Theme.raised)
+        : Theme.chrome;
     border-radius: Theme.radius-sm;
     border-width: 1px;
     border-color: root.enabled ? Theme.border-strong : Theme.border;
@@ -255,12 +255,9 @@ export component AppComboBox inherits Rectangle {
         }
     }
 
-    TouchArea {
+    area := TouchArea {
         enabled: root.enabled;
-        clicked => {
-            fs.focus();
-            popup.show();
-        }
+        clicked => { popup.show(); }
     }
 
     if (fs.has-focus) : Rectangle {
