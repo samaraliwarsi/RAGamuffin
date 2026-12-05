@@ -80,8 +80,8 @@ export component AppButton inherits Rectangle {
 
         if (root.show-icon) : Image {
             source: root.icon;
-            width: 14px;
-            height: 14px;
+            width: Theme.icon-sm;
+            height: Theme.icon-sm;
             colorize: root.ink-color;
         }
 
@@ -310,8 +310,8 @@ export component AppComboBox inherits Rectangle {
 
     Image {
         source: @image-url("icons/chevron-down.svg");
-        width: 14px;
-        height: 14px;
+        width: Theme.icon-sm;
+        height: Theme.icon-sm;
         colorize: root.enabled ? Theme.text-muted : Theme.text-faint;
         x: parent.width - Theme.space-4;
         y: (parent.height - self.height) / 2;

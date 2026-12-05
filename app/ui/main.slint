@@ -72,7 +72,9 @@ component BlockView inherits Rectangle {
         if (block.kind == "heading") : Text {
             text: block.text;
             color: Theme.text-strong;
-            font-size: block.level <= 1 ? 24px : (block.level == 2 ? 20px : 17px);
+            font-size: block.level <= 1
+                ? Theme.font-display
+                : (block.level == 2 ? Theme.font-title : Theme.font-chat-h3);
             font-weight: block.level <= 1 ? Theme.weight-extrabold : Theme.weight-bold;
             wrap: word-wrap;
         }
@@ -189,12 +191,12 @@ component BlockView inherits Rectangle {
                             border-color: Theme.hover;
 
                             HorizontalLayout {
-                                padding: 5px;
+                                padding: Theme.space-1;
 
                                 Text {
                                     text: cell;
                                     color: index == 0 ? Theme.text-strong : Theme.text;
-                                    font-weight: index == 0 ? 600 : 400;
+                                    font-weight: index == 0 ? Theme.weight-semibold : Theme.weight-regular;
                                     font-size: Theme.font-body-small;
                                     wrap: word-wrap;
                                 }
@@ -231,8 +233,8 @@ component MessageView inherits Rectangle {
     }
 
     VerticalLayout {
-        padding: 10px;
-        spacing: 6px;
+        padding: Theme.space-3;
+        spacing: Theme.space-1;
 
         HorizontalLayout {
             spacing: 6px;
@@ -249,7 +251,7 @@ component MessageView inherits Rectangle {
             AppButton {
                 text: root.copied ? "Copied" : "Copy";
                 variant: "quiet";
-                button-height: 20px;
+                button-height: Theme.control-xs;
                 text-size: Theme.font-meta;
                 show-icon: true;
                 icon: root.copied ? @image-url("icons/check.svg") : @image-url("icons/copy.svg");
@@ -401,7 +403,7 @@ component CommandPalette inherits Rectangle {
                     spacing: 1px;
 
                     for cmd[index] in root.commands : Rectangle {
-                        height: 32px;
+                        height: Theme.control-md;
                         border-radius: Theme.radius-sm;
                         background: index == root.current() ? (cmd.danger ? Theme.danger-soft : Theme.selected) : (row.has-hover ? Theme.hover : transparent);
                         opacity: cmd.enabled ? 1.0 : 0.4;
@@ -414,8 +416,8 @@ component CommandPalette inherits Rectangle {
 
                             Image {
                                 source: root.icon-for(cmd.id);
-                                width: 14px;
-                                height: 14px;
+                                width: Theme.icon-sm;
+                                height: Theme.icon-sm;
                                 colorize: cmd.danger
                                     ? Theme.danger
                                     : (cmd.enabled
@@ -730,8 +732,8 @@ export component AppWindow inherits Window {
                         }
 
                         if (!vault.active) : AppButton {
-                            width: 20px;
-                            button-height: 20px;
+                            width: Theme.control-xs;
+                            button-height: Theme.control-xs;
                             variant: "quiet-danger";
                             show-icon: true;
                             icon: @image-url("icons/x.svg");
@@ -773,8 +775,8 @@ export component AppWindow inherits Window {
                                 cross-axis-alignment: center;
 
                                 Rectangle {
-                                    width: 14px;
-                                    height: 14px;
+                                    width: Theme.icon-sm;
+                                    height: Theme.icon-sm;
                                     border-radius: Theme.radius-sm;
                                     border-width: 1px;
                                     border-color: anchor.selected ? Theme.accent-fill : Theme.border-strong;
@@ -782,8 +784,8 @@ export component AppWindow inherits Window {
 
                                     if (anchor.selected) : Image {
                                         source: @image-url("icons/check.svg");
-                                        width: 10px;
-                                        height: 10px;
+                                        width: Theme.icon-xs;
+                                        height: Theme.icon-xs;
                                         colorize: Theme.text-strong;
                                         x: (parent.width - self.width) / 2;
                                         y: (parent.height - self.height) / 2;
@@ -819,12 +821,12 @@ export component AppWindow inherits Window {
             horizontal-stretch: 1;
 
             Rectangle {
-                height: 52px;
+                height: Theme.control-md + 2 * Theme.space-3;
                 background: Theme.chrome;
 
                 HorizontalLayout {
-                    padding: 10px;
-                    spacing: 10px;
+                    padding: Theme.space-3;
+                    spacing: Theme.space-3;
                     cross-axis-alignment: center;
 
                     if (!root.sidebar-open) : AppButton {
@@ -833,13 +835,14 @@ export component AppWindow inherits Window {
                         show-icon: true;
                         icon: @image-url("icons/panel-left.svg");
                         icon-only: true;
-                        width: 32px;
+                        width: Theme.control-md;
                         clicked => { root.sidebar-open = true; }
                     }
 
                     Text {
                         text: "RAGamuffin";
                         color: Theme.code-text;
+                        font-size: Theme.font-section;
                         font-weight: Theme.weight-extrabold;
                         vertical-alignment: center;
                     }
@@ -880,7 +883,7 @@ export component AppWindow inherits Window {
                 AppScrollView {
                     VerticalLayout {
                         padding: Theme.space-5;
-                        spacing: 10px;
+                        spacing: Theme.space-4;
 
                         for msg in root.messages : MessageView {
                             msg: msg;
@@ -891,12 +894,12 @@ export component AppWindow inherits Window {
             }
 
             Rectangle {
-                height: 72px;
+                height: Theme.control-lg + 2 * Theme.space-4;
                 background: Theme.chrome;
 
                 HorizontalLayout {
-                    padding: Theme.space-3;
-                    spacing: 10px;
+                    padding: Theme.space-4;
+                    spacing: Theme.space-3;
                     cross-axis-alignment: center;
 
                     input := AppInput {
