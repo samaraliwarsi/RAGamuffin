@@ -115,9 +115,9 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
 - **Add a palette command:** add a row in `palette_commands()`, dispatch its id in the
   `palette-run` handler, and add a matching shortcut if it deserves one.
 - **Change the app icon:** replace `ui/icon.png` and regenerate `ui/icon.ico`; `build.rs` embeds
-  the ICO and version info into both executables with `rc.exe`. The shipped icon is a charcoal
-  tile with a layered purple muffin and a teal spark, so it stays visible on dark and light
-  title bars.
+  the ICO and version info into both executables with `rc.exe`. The shipped icon is a transparent
+  layered purple muffin with a teal spark on the wrapper, so it needs no tile and stays visible
+  on dark and light title bars.
 
 ## Testing and data
 
