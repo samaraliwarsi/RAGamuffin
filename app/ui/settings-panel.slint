@@ -73,7 +73,7 @@ export component SettingsPanel inherits Rectangle {
                             border-radius: Theme.radius-sm;
                             background: root.tab == 0
                                 ? Theme.selected
-                                : (vault-tab-area.has-hover ? Theme.hover : transparent);
+                                : (vault-tab-area.has-hover ? Theme.hover : Theme.raised);
 
                             vault-tab-area := TouchArea {
                                 clicked => { root.tab = 0; }
@@ -93,7 +93,7 @@ export component SettingsPanel inherits Rectangle {
                             border-radius: Theme.radius-sm;
                             background: root.tab == 1
                                 ? Theme.selected
-                                : (global-tab-area.has-hover ? Theme.hover : transparent);
+                                : (global-tab-area.has-hover ? Theme.hover : Theme.raised);
 
                             global-tab-area := TouchArea {
                                 clicked => { root.tab = 1; }
