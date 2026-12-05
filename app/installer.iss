@@ -5,6 +5,9 @@
 #ifndef OutputDir
   #define OutputDir "..\dist"
 #endif
+#ifndef DefaultDir
+  #define DefaultDir "{autopf}\RAGamuffin"
+#endif
 
 [Setup]
 AppId={{8F3C2B1A-6D4E-4A7B-9C5D-2E1F0A9B8C7D}
@@ -15,11 +18,11 @@ AppPublisher=RAGamuffin
 AppPublisherURL=https://github.com/samaraliwarsi/RAGamuffin
 AppSupportURL=https://github.com/samaraliwarsi/RAGamuffin/issues
 AppUpdatesURL=https://github.com/samaraliwarsi/RAGamuffin/releases
-DefaultDirName={autopf}\RAGamuffin
+DefaultDirName={#DefaultDir}
 DefaultGroupName=RAGamuffin
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
+PrivilegesRequiredOverridesAllowed=commandline
 OutputDir={#OutputDir}
 OutputBaseFilename=Ragamuffin-{#AppVersion}-setup
 SetupIconFile=ui\icon.ico
@@ -30,6 +33,7 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
+DisableDirPage=no
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

@@ -167,10 +167,11 @@ Both build first. The icon and version information are embedded in the executabl
 shortcuts point at the exe's own icon and the app looks right wherever the exe is copied.
 
 When Inno Setup (`ISCC.exe`) is on `PATH` or installed in the usual locations, `package.ps1`
-also produces `dist\Ragamuffin-<version>-setup.exe` — a per-user install (no admin) with Start
-Menu and optional desktop shortcuts plus an uninstaller. Windows shows one SmartScreen prompt
-for the unsigned setup; the installed files are not tagged with Mark-of-the-Web, so later
-launches are clean. Install Inno Setup to build it:
+also produces `dist\Ragamuffin-<version>-setup.exe` — a per-user install (no admin) that asks
+for the destination, suggesting `D:\Apps\RAGamuffin` when a `D:` drive exists and otherwise
+`%LOCALAPPDATA%\Programs\RAGamuffin`. It adds Start Menu and optional desktop shortcuts plus an
+uninstaller. Windows shows one SmartScreen prompt for the unsigned setup; the installed files
+are not tagged with Mark-of-the-Web, so later launches are clean. Install Inno Setup to build it:
 
 ```powershell
 winget install --id JRSoftware.InnoSetup -e

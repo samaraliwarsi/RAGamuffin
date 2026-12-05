@@ -52,7 +52,9 @@ try {
     $iscc = Find-Iscc
     if ($iscc) {
         New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
-        & $iscc "/DAppVersion=$version" "/DOutputDir=$OutDir" 'installer.iss'
+        # Match install.ps1: prefer D: when it exists, otherwise the per-user Programs folder.
+        $defaultDir = if (Test-Path 'D:\') { 'D:\Apps\RAGamuffin' } else { '{autopf}\RAGamuffin' }
+        & $iscc "/DAppVersion=$version" "/DOutputDir=$OutDir" "/DDefaultDir=$defaultDir" 'installer.iss'
         if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
         Write-Output "installer: $(Join-Path $OutDir "Ragamuffin-$version-setup.exe")"
     } else {

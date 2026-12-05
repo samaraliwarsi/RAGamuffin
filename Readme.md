@@ -40,9 +40,10 @@ The app is a single native Windows binary (Rust + Slint) that talks to a local O
 
 Prebuilt (installer, recommended): download `Ragamuffin-0.1.0-setup.exe` from the
 [releases page](https://github.com/samaraliwarsi/RAGamuffin/releases) and run it. It installs
-per-user (no admin), adds a Start Menu shortcut, and includes an uninstaller. The setup is
-unsigned, so Windows shows one SmartScreen prompt; the files it installs are not tagged, so
-normal launches are clean.
+per-user (no admin) and lets you choose the folder: `D:\Apps\RAGamuffin` is suggested when a
+`D:` drive exists, otherwise `%LOCALAPPDATA%\Programs\RAGamuffin`. It adds a Start Menu shortcut
+and an uninstaller. The setup is unsigned, so Windows shows one SmartScreen prompt; the files it
+installs are not tagged, so normal launches are clean.
 
 Portable alternative:
 
