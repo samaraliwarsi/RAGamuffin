@@ -178,6 +178,29 @@ fn apply_theme(ui: &AppWindow, mode: &str) {
         .set_light(mode.eq_ignore_ascii_case("light"));
 }
 
+fn apply_native_titlebar(light: bool) {
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
+        use windows_sys::Win32::UI::WindowsAndMessaging::FindWindowW;
+
+        let title: Vec<u16> = "RAGamuffin\0".encode_utf16().collect();
+        let hwnd = FindWindowW(std::ptr::null(), title.as_ptr());
+        if hwnd.is_null() {
+            return;
+        }
+        let dark: i32 = if light { 0 } else { 1 };
+        let value = &dark as *const i32 as *const core::ffi::c_void;
+        let size = std::mem::size_of::<i32>() as u32;
+        // 20 is the current attribute; 19 is the pre-20H1 fallback.
+        if DwmSetWindowAttribute(hwnd, 20, value, size) != 0 {
+            let _ = DwmSetWindowAttribute(hwnd, 19, value, size);
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = light;
+}
+
 fn set_anchor_model(ui: &AppWindow, anchors: &[(String, bool)]) {
     let items: Vec<AnchorFile> = anchors
         .iter()
@@ -410,6 +433,10 @@ fn gui() -> Result<(), slint::PlatformError> {
 
     sync_settings_to_ui(&ui, &settings.borrow());
     apply_theme(&ui, &settings.borrow().theme);
+    let light = settings.borrow().theme.eq_ignore_ascii_case("light");
+    slint::Timer::single_shot(std::time::Duration::from_millis(400), move || {
+        apply_native_titlebar(light);
+    });
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
     refresh_vaults(&ui, &settings.borrow());
     load_vault_state(&ui, &messages, &anchors, &settings.borrow());
@@ -823,6 +850,7 @@ fn gui() -> Result<(), slint::PlatformError> {
                 settings::save(&s);
             }
             apply_theme(&ui, &mode);
+            apply_native_titlebar(mode.eq_ignore_ascii_case("light"));
             ui.set_theme_mode(mode.into());
         }
     });

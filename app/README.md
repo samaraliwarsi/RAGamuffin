@@ -239,6 +239,9 @@ The switch lives in **Global settings → Appearance** (Dark / Light), applies i
 persisted as the top-level `theme` field. Components read tokens only, so adding another palette
 means adding values to `Theme`, not touching components.
 
+The native Windows title bar follows the same setting through the DWM immersive dark-mode
+attribute (Windows 10 1809+); no custom window chrome is drawn.
+
 Icons are Lucide SVGs (ISC, see `ui/icons/LICENSE`) in `ui/icons/`, tinted through `colorize`
 with the current `Theme` ink color. Buttons take `show-icon`, `icon`, and `icon-only`; the
 combo and selection check use the same assets.
