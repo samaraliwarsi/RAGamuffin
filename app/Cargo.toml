@@ -1,6 +1,6 @@
 [package]
 name = "ragamuffin"
-version = "0.9.11"
+version = "0.9.12"
 edition = "2021"
 default-run = "ragamuffin"
 build = "build.rs"
@@ -32,7 +32,6 @@ windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
     "Win32_System_Registry",
-    "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
 
