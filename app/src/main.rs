@@ -260,6 +260,7 @@ fn command(id: &str, label: &str, shortcut: &str) -> CommandItem {
         label: label.into(),
         shortcut: shortcut.into(),
         enabled: true,
+        danger: false,
     }
 }
 
@@ -279,6 +280,7 @@ fn palette_commands(messages: &[UiMsg], s: &settings::Settings) -> Vec<CommandIt
         .any(|message| message.role == "assistant" && !message.text.trim().is_empty());
     commands[1].enabled = !s.vault_path.trim().is_empty();
     commands[2].enabled = !messages.is_empty();
+    commands[2].danger = true;
     commands[4].enabled = has_assistant;
     commands[6].enabled = !s.vault_path.trim().is_empty();
     for vault in &s.known_vaults {
@@ -288,6 +290,7 @@ fn palette_commands(messages: &[UiMsg], s: &settings::Settings) -> Vec<CommandIt
                 label: format!("Switch vault → {}", vault_name(vault)).into(),
                 shortcut: "".into(),
                 enabled: true,
+                danger: false,
             });
         }
     }

@@ -37,6 +37,7 @@ export struct CommandItem {
     label: string,
     shortcut: string,
     enabled: bool,
+    danger: bool,
 }
 component BlockView inherits Rectangle {
     in property <Block> block;
@@ -339,7 +340,7 @@ component CommandPalette inherits Rectangle {
                     for cmd[index] in root.commands : Rectangle {
                         height: 32px;
                         border-radius: 4px;
-                        background: index == root.current() ? #3a3a3a : (row.has-hover ? #2f2f2f : transparent);
+                        background: index == root.current() ? (cmd.danger ? #4a2320 : #3a3a3a) : (row.has-hover ? #2f2f2f : transparent);
                         opacity: cmd.enabled ? 1.0 : 0.4;
 
                         HorizontalLayout {
@@ -349,7 +350,7 @@ component CommandPalette inherits Rectangle {
 
                             Text {
                                 text: cmd.label;
-                                color: #e6e6e6;
+                                color: cmd.danger ? #e57373 : #e6e6e6;
                                 font-size: 13px;
                                 vertical-alignment: center;
                                 overflow: elide;
