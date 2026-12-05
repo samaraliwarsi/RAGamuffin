@@ -3,15 +3,9 @@
 The Windows desktop application: Rust + Slint front end, SQLite storage, and Ollama for chat and
 embeddings. The earlier Python prototype has been removed; this crate is the product.
 
-![Render check](render-check.png)
+![Chat with rendered Markdown](../docs/screenshots/chat.png)
 
-![Command palette](palette-check.png)
-
-![Settings panel](settings-check.png)
-
-![Global settings](global-settings-check.png)
-
-![Light appearance](light-check.png)
+![Global settings](../docs/screenshots/settings.png)
 
 ## Features
 
@@ -20,6 +14,8 @@ embeddings. The earlier Python prototype has been removed; this crate is the pro
 - **Markdown and code:** heading-aware Markdown chunking, symbol-aware source chunking, and
   identifier-aware keyword search (`getUserById` also matches `user`).
 - **Per-vault storage:** one SQLite database per vault at `<vault>\.ragamuffin\index.db`.
+  Syncing creates the folder with a `.gitignore` containing `*`, and the indexer skips
+  `.ragamuffin` explicitly even if that file is missing.
 - **Excludes:** `.ragamuffinignore` (gitignore syntax) plus `.gitignore`, with reconciliation
   that removes deleted or newly ignored files from the index.
 - **UI:** block-rendered Markdown (headings, lists, quotes, code fences, tables), thinking

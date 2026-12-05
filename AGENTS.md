@@ -68,9 +68,9 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
 6. **Ignore rules use the `ignore` crate.** `.ragamuffinignore` (custom, highest precedence) >
    `.ignore` > `.gitignore` > `.git/info/exclude` > global. Reconciliation in `sync()` deletes
    notes that are gone or newly ignored; keep it working.
-7. **One index per vault.** `<vault>\.ragamuffin\index.db`; the folder self-ignores for git.
-   Never commit an index, never write into a vault except `.ragamuffin`, and never delete user
-   notes.
+7. **One index per vault.** `<vault>\.ragamuffin\index.db`; first sync creates the folder with a
+   self-ignoring `.gitignore`, and the walker skips `.ragamuffin` explicitly. Never commit an
+   index, never write into a vault except `.ragamuffin`, and never delete user notes.
 8. **Single instance.** `acquire_instance_lock()` holds a file lock in AppData; a second process
    focuses the existing window and exits. Keep the lock alive for the process lifetime, and keep
    the window title in `main.slint` matching `focus_running_window()`.

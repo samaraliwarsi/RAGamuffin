@@ -181,9 +181,16 @@ fn is_ignored_dir(entry: &ignore::DirEntry) -> bool {
         return false; // files are filtered elsewhere
     }
     let name = entry.file_name().to_string_lossy();
+    is_ignored_name(&name)
+}
+
+fn is_ignored_name(name: &str) -> bool {
     matches!(
-        name.as_ref(),
-        "node_modules"
+        name,
+        ".ragamuffin"
+            | ".git"
+            | ".obsidian"
+            | "node_modules"
             | "target"
             | "dist"
             | "build"
@@ -555,6 +562,15 @@ mod tests {
             chunks.iter().all(|(_, text)| text.chars().count() <= MAX_CHARS),
             "every chunk must respect MAX_CHARS"
         );
+    }
+
+    #[test]
+    fn ignores_vault_internal_directories() {
+        assert!(is_ignored_name(".ragamuffin"));
+        assert!(is_ignored_name(".git"));
+        assert!(is_ignored_name(".obsidian"));
+        assert!(is_ignored_name("node_modules"));
+        assert!(!is_ignored_name("notes"));
     }
 
     #[test]

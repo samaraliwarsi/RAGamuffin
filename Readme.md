@@ -6,6 +6,12 @@ search. Nothing leaves your machine.
 
 The app is a single native Windows binary (Rust + Slint) that talks to a local Ollama server.
 
+## Screenshots
+
+![Chat with rendered Markdown](docs/screenshots/chat.png)
+
+![Global settings](docs/screenshots/settings.png)
+
 ## Features
 
 - **True local execution:** Ollama for chat generation and embeddings.
