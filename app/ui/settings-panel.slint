@@ -1,4 +1,5 @@
-import { Button, ComboBox, LineEdit, TextEdit } from "std-widgets.slint";
+import { AppButton, AppComboBox, AppInput } from "controls.slint";
+import { TextEdit } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 
 export component SettingsPanel inherits Rectangle {
@@ -95,12 +96,14 @@ export component SettingsPanel inherits Rectangle {
             }
 
             if (root.tab == 0) : VerticalLayout {
+                vertical-stretch: 0;
                 spacing: 10px;
 
                 Text { text: "Vault or project path"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                LineEdit {
+                AppInput {
+                    horizontal-stretch: 1;
                     text <=> root.vault-path;
-                    placeholder-text: "D:\\Notes\\MyVault";
+                    placeholder: "D:\\Notes\\MyVault";
                 }
                 Text {
                     text: "Markdown vaults and code folders both work. node_modules, target, dist and lockfiles are skipped.";
@@ -116,11 +119,12 @@ export component SettingsPanel inherits Rectangle {
                 }
 
                 HorizontalLayout {
+                    vertical-stretch: 0;
                     spacing: 15px;
 
                     VerticalLayout {
                         Text { text: "Mode"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                        ComboBox {
+                        AppComboBox {
                             width: 130px;
                             model: ["Strict", "Creative"];
                             current-value <=> root.mode;
@@ -129,10 +133,9 @@ export component SettingsPanel inherits Rectangle {
 
                     VerticalLayout {
                         Text { text: "Context window"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                        LineEdit {
+                        AppInput {
                             width: 140px;
                             text <=> root.num-ctx;
-                            input-type: number;
                         }
                     }
 
@@ -141,11 +144,12 @@ export component SettingsPanel inherits Rectangle {
             }
 
             if (root.tab == 1) : VerticalLayout {
+                vertical-stretch: 0;
                 spacing: 10px;
 
                 VerticalLayout {
                     Text { text: "Keep alive (Ollama model residency, shared by every vault)"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                    ComboBox {
+                    AppComboBox {
                         width: 130px;
                         model: ["0", "5m", "15m", "1h", "2h", "24h"];
                         current-value <=> root.keep-alive;
@@ -163,11 +167,12 @@ export component SettingsPanel inherits Rectangle {
                 }
 
                 HorizontalLayout {
+                    vertical-stretch: 0;
                     spacing: 15px;
 
                     VerticalLayout {
                         Text { text: "Model"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                        ComboBox {
+                        AppComboBox {
                             width: 220px;
                             model: root.model-options;
                             current-value <=> root.default-model;
@@ -176,7 +181,7 @@ export component SettingsPanel inherits Rectangle {
 
                     VerticalLayout {
                         Text { text: "Mode"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                        ComboBox {
+                        AppComboBox {
                             width: 130px;
                             model: ["Strict", "Creative"];
                             current-value <=> root.default-mode;
@@ -185,10 +190,9 @@ export component SettingsPanel inherits Rectangle {
 
                     VerticalLayout {
                         Text { text: "Context window"; color: Theme.text-secondary; font-size: Theme.font-body-small; }
-                        LineEdit {
+                        AppInput {
                             width: 120px;
                             text <=> root.default-num-ctx;
-                            input-type: number;
                         }
                     }
 
@@ -207,13 +211,16 @@ export component SettingsPanel inherits Rectangle {
 
             HorizontalLayout {
                 spacing: 10px;
-                if (root.tab == 0) : Button {
+                if (root.tab == 0) : AppButton {
                     text: "Reset to global defaults";
+                    width: 200px;
                     clicked => { root.reset-vault-clicked(); }
                 }
                 Rectangle { horizontal-stretch: 1; }
-                Button {
+                AppButton {
                     text: "Save";
+                    primary: true;
+                    width: 110px;
                     clicked => {
                         if (root.tab == 0) {
                             root.save-vault-clicked(
@@ -231,8 +238,9 @@ export component SettingsPanel inherits Rectangle {
                         }
                     }
                 }
-                Button {
+                AppButton {
                     text: "Close";
+                    width: 90px;
                     clicked => { root.close-clicked(); }
                 }
             }

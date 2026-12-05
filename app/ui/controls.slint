@@ -1,0 +1,201 @@
+import { Theme } from "theme.slint";
+
+export component AppButton inherits Rectangle {
+    in property <string> text: "";
+    in property <bool> primary: false;
+    in property <bool> danger: false;
+    in property <bool> ghost: false;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    height: Theme.control-md;
+    border-radius: Theme.radius-sm;
+    border-width: root.ghost ? 0px : 1px;
+    border-color: root.danger ? Theme.danger-border : (root.primary ? Theme.accent-fill : Theme.border-strong);
+    background: !root.enabled
+        ? Theme.raised
+        : root.danger
+            ? (area.has-hover ? Theme.danger-hover : Theme.danger-fill)
+            : root.primary
+                ? (area.has-hover ? Theme.accent-fill-hover : Theme.accent-fill)
+                : root.ghost
+                    ? (area.has-hover ? Theme.hover : transparent)
+                    : (area.has-hover ? Theme.selected : Theme.raised);
+    opacity: root.enabled ? 1.0 : 0.45;
+
+    fs := FocusScope {
+        width: 100%;
+        height: 100%;
+        enabled: root.enabled;
+        focus-on-tab-navigation: root.enabled;
+
+        key-pressed(event) => {
+            if (event.text == Key.Space || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    Text {
+        text: root.text;
+        color: root.primary || root.danger ? Theme.text-strong : (root.ghost ? Theme.text-secondary : Theme.text);
+        font-size: Theme.font-body-small;
+        font-weight: root.ghost ? Theme.weight-regular : Theme.weight-medium;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    area := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            fs.focus();
+            root.clicked();
+        }
+    }
+
+    if (fs.has-focus) : Rectangle {
+        border-width: 1px;
+        border-color: Theme.accent;
+        border-radius: Theme.radius-sm;
+    }
+}
+
+export component AppInput inherits Rectangle {
+    in-out property <string> text: "";
+    in property <string> placeholder: "";
+    in property <bool> enabled: true;
+    in property <length> field-height: Theme.control-md;
+    callback accepted(string);
+
+    height: root.field-height;
+    background: Theme.bg;
+    border-radius: Theme.radius-sm;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.border;
+
+    input := TextInput {
+        x: Theme.space-2;
+        width: parent.width - Theme.space-4;
+        height: 100%;
+        text <=> root.text;
+        single-line: true;
+        enabled: root.enabled;
+        color: Theme.text;
+        font-size: Theme.font-body;
+
+        accepted => { root.accepted(root.text); }
+    }
+
+    public function focus-input() {
+        input.focus();
+    }
+
+    if (root.text == "") : Text {
+        text: root.placeholder;
+        color: Theme.text-faint;
+        font-size: Theme.font-body;
+        x: Theme.space-2;
+        y: (parent.height - self.height) / 2;
+    }
+}
+
+export component AppComboBox inherits Rectangle {
+    in property <[string]> model: [];
+    in-out property <string> current-value: "";
+    in property <bool> enabled: true;
+    callback changed(string);
+
+    height: Theme.control-md;
+    background: root.enabled ? Theme.raised : Theme.chrome;
+    border-radius: Theme.radius-sm;
+    border-width: 1px;
+    border-color: root.enabled ? Theme.border-strong : Theme.border;
+    opacity: root.enabled ? 1.0 : 0.45;
+
+    Text {
+        text: root.current-value;
+        color: Theme.text;
+        font-size: Theme.font-body-small;
+        x: Theme.space-2;
+        width: parent.width - 3 * Theme.space-2;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    Text {
+        text: "⌄";
+        color: Theme.text-muted;
+        font-size: Theme.font-small;
+        x: parent.width - Theme.space-4;
+        y: (parent.height - self.height) / 2;
+    }
+
+    fs := FocusScope {
+        width: 100%;
+        height: 100%;
+        enabled: root.enabled;
+        focus-on-tab-navigation: root.enabled;
+
+        key-pressed(event) => {
+            if (event.text == Key.Space || event.text == Key.Return) {
+                popup.show();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            fs.focus();
+            popup.show();
+        }
+    }
+
+    if (fs.has-focus) : Rectangle {
+        border-width: 1px;
+        border-color: Theme.accent;
+        border-radius: Theme.radius-sm;
+    }
+
+    popup := PopupWindow {
+        width: root.width;
+        height: min(Theme.control-md * root.model.length, 260px);
+
+        Rectangle {
+            background: Theme.chrome;
+            border-radius: Theme.radius-sm;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+
+            VerticalLayout {
+                for item[index] in root.model : Rectangle {
+                    height: Theme.control-md;
+                    background: item == root.current-value
+                        ? Theme.accent-soft
+                        : (option.has-hover ? Theme.hover : transparent);
+
+                    Text {
+                        text: item;
+                        color: item == root.current-value ? Theme.accent : Theme.text;
+                        font-size: Theme.font-body-small;
+                        x: Theme.space-2;
+                        width: parent.width - Theme.space-4;
+                        vertical-alignment: center;
+                    }
+
+                    option := TouchArea {
+                        clicked => {
+                            root.current-value = item;
+                            root.changed(item);
+                            popup.close();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

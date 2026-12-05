@@ -214,6 +214,10 @@ The install destination defaults to `D:\Apps\Ragamuffin` when a `D:` drive exist
 the type scale, spacing, control sizes and radii. Components import `Theme` and must not use raw
 hex values or ad-hoc font sizes; spacing follows 4/8/12/16/20/24.
 
+Buttons, single-line inputs and dropdowns are custom components in `ui/controls.slint`
+(`AppButton`, `AppInput`, `AppComboBox`) built on those tokens — keep using them instead of the
+default `std-widgets` equivalents so hover, focus and disabled states stay consistent.
+
 The UI ships with the **Allo** typeface (OFL, see `ui/fonts/OFL.txt`), imported by `main.slint`.
 To change the typeface, replace the four `.otf`/`.ttf` files and update the imports and
 `default-font-family`; Slint embeds them at compile time (TTF/OTF/TTC only, no system install).

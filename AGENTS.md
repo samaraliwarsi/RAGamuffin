@@ -86,7 +86,8 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
 12. **Style only through `Theme`.** `ui/theme.slint` holds colors, type scale, spacing, control
     sizes and radii. No raw hex values or ad-hoc `font-size`/`padding` numbers in components. The
     Allo font files are imported in `main.slint` and embedded at compile time; changing typeface
-    is a file replacement plus the import/`default-font-family` name.
+    is a file replacement plus the import/`default-font-family` name. Use the custom controls in
+    `ui/controls.slint` (`AppButton`, `AppInput`, `AppComboBox`) instead of `std-widgets` ones.
 
 ## Common tasks
 

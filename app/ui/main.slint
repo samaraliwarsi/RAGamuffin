@@ -3,7 +3,8 @@ import "fonts/Allo-Medium.otf";
 import "fonts/Allo-SemiBold.otf";
 import "fonts/Allo-Bold.otf";
 import { Theme } from "theme.slint";
-import { Button, ComboBox, LineEdit, ScrollView } from "std-widgets.slint";
+import { AppButton, AppComboBox, AppInput } from "controls.slint";
+import { ScrollView } from "std-widgets.slint";
 import { SettingsPanel } from "settings-panel.slint";
 
 export struct TableRow {
@@ -436,8 +437,9 @@ component ClearConfirm inherits Rectangle {
 
                 Rectangle { horizontal-stretch: 1; }
 
-                Button {
+                AppButton {
                     text: "Cancel";
+                    width: 90px;
                     clicked => { root.cancel(); }
                 }
 
@@ -535,7 +537,7 @@ export component AppWindow inherits Window {
         if (root.palette-open) {
             palette.focus-input();
         } else {
-            input.focus();
+            input.focus-input();
         }
     }
 
@@ -544,7 +546,7 @@ export component AppWindow inherits Window {
         running: root.focus-input-pending;
         triggered => {
             root.focus-input-pending = false;
-            input.focus();
+            input.focus-input();
         }
     }
 
@@ -605,13 +607,17 @@ export component AppWindow inherits Window {
                     font-size: Theme.font-tiny;
                 }
 
-                Button {
+                AppButton {
                     text: "Commands  ·  Ctrl+P";
+                    ghost: true;
+                    horizontal-stretch: 1;
                     clicked => { root.palette-requested(); }
                 }
 
-                Button {
+                AppButton {
                     text: "Vault settings";
+                    ghost: true;
+                    horizontal-stretch: 1;
                     clicked => { root.open-settings(0); }
                 }
 
@@ -735,8 +741,10 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                Button {
+                AppButton {
                     text: "Hide sidebar";
+                    ghost: true;
+                    horizontal-stretch: 1;
                     clicked => { root.sidebar-open = false; }
                 }
             }
@@ -754,8 +762,10 @@ export component AppWindow inherits Window {
                     padding: 10px;
                     spacing: 10px;
 
-                    if (!root.sidebar-open) : Button {
+                    if (!root.sidebar-open) : AppButton {
                         text: "☰";
+                        ghost: true;
+                        width: 36px;
                         clicked => { root.sidebar-open = true; }
                     }
 
@@ -775,18 +785,19 @@ export component AppWindow inherits Window {
                         overflow: elide;
                     }
 
-                    ComboBox {
+                    AppComboBox {
                         width: 190px;
                         model: root.model-options;
                         current-value <=> root.model;
-                        selected(value) => {
+                        changed(value) => {
                             root.model-changed(value);
                             root.focus-input-pending = true;
                         }
                     }
 
-                    Button {
+                    AppButton {
                         text: root.is-syncing ? "Syncing…" : "Sync vault";
+                        width: 110px;
                         enabled: !root.is-syncing;
                         clicked => { root.sync-vault(); }
                     }
@@ -818,10 +829,11 @@ export component AppWindow inherits Window {
                     spacing: 10px;
                     cross-axis-alignment: center;
 
-                    input := LineEdit {
+                    input := AppInput {
                         horizontal-stretch: 1;
                         text <=> root.current-input;
-                        placeholder-text: "Ask about your notes...";
+                        placeholder: "Ask about your notes...";
+                        field-height: Theme.control-lg;
 
                         accepted(text) => {
                             if (text != "" && !root.is-loading) {
@@ -830,8 +842,11 @@ export component AppWindow inherits Window {
                         }
                     }
 
-                    Button {
+                    AppButton {
                         text: root.is-loading ? "Stop" : "Send";
+                        primary: true;
+                        width: 90px;
+                        enabled: root.is-loading || root.current-input != "";
                         clicked => {
                             if (root.is-loading) {
                                 root.stop-generation();
