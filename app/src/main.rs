@@ -62,6 +62,12 @@ fn vault_name(path: &str) -> String {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
+        let app_id: Vec<u16> = "Ragamuffin.Native\0".encode_utf16().collect();
+        SetCurrentProcessExplicitAppUserModelID(app_id.as_ptr());
+    }
     trace("main enter");
     paths::migrate_legacy_location();
     trace("legacy location done");
