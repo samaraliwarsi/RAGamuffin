@@ -624,44 +624,50 @@ export component AppWindow inherits Window {
                 }
 
                 for vault in root.vaults : Rectangle {
-                    height: 26px;
+                    height: Theme.control-sm;
                     border-radius: Theme.radius-sm;
-                    background: vault.active ? Theme.border : transparent;
+                    background: vault.active
+                        ? Theme.selected
+                        : (vault-area.has-hover ? Theme.hover : transparent);
+
+                    vault-area := TouchArea {
+                        clicked => { root.switch-vault(vault.path); }
+                    }
 
                     HorizontalLayout {
-                        padding-left: 6px;
-                        padding-right: 4px;
+                        padding-left: Theme.space-2;
+                        padding-right: Theme.space-1;
                         spacing: Theme.space-1;
+                        cross-axis-alignment: center;
 
                         Text {
                             text: vault.name;
-                            color: vault.active ? Theme.text-strong : Theme.text-secondary;
-                            font-size: Theme.font-meta;
+                            color: vault.active || vault-area.has-hover ? Theme.text : Theme.text-secondary;
+                            font-size: Theme.font-small;
+                            font-weight: vault.active ? Theme.weight-medium : Theme.weight-regular;
                             vertical-alignment: center;
                             overflow: elide;
                             horizontal-stretch: 1;
                         }
 
                         if (!vault.active) : Rectangle {
-                            width: 16px;
-                            background: transparent;
+                            width: 20px;
+                            height: 20px;
+                            border-radius: Theme.radius-sm;
+                            background: remove-area.has-hover ? Theme.danger-soft : transparent;
+
+                            remove-area := TouchArea {
+                                clicked => { root.remove-vault(vault.path); }
+                            }
 
                             Text {
                                 text: "×";
-                                color: Theme.text-muted;
+                                color: remove-area.has-hover ? Theme.danger : Theme.text-faint;
                                 font-size: Theme.font-body-small;
                                 horizontal-alignment: center;
                                 vertical-alignment: center;
                             }
-
-                            TouchArea {
-                                clicked => { root.remove-vault(vault.path); }
-                            }
                         }
-                    }
-
-                    TouchArea {
-                        clicked => { root.switch-vault(vault.path); }
                     }
                 }
 
@@ -677,39 +683,50 @@ export component AppWindow inherits Window {
                     vertical-stretch: 1;
 
                     VerticalLayout {
-                        spacing: 2px;
+                        spacing: Theme.space-1;
 
                         for anchor in root.anchors : Rectangle {
-                            height: 28px;
+                            height: Theme.control-sm;
                             border-radius: Theme.radius-sm;
-                            background: anchor.selected ? Theme.border : transparent;
+                            background: anchor.selected
+                                ? Theme.selected
+                                : (anchor-area.has-hover ? Theme.hover : transparent);
+
+                            anchor-area := TouchArea {
+                                clicked => { root.toggle-anchor(anchor.name); }
+                            }
 
                             HorizontalLayout {
-                                padding-left: 6px;
-                                padding-right: 6px;
-                                spacing: 6px;
+                                padding-left: Theme.space-2;
+                                padding-right: Theme.space-2;
+                                spacing: Theme.space-2;
+                                cross-axis-alignment: center;
 
                                 Rectangle {
-                                    width: 12px;
-                                    height: 12px;
+                                    width: 14px;
+                                    height: 14px;
                                     border-radius: Theme.radius-sm;
                                     border-width: 1px;
-                                    border-color: anchor.selected ? Theme.accent : Theme.border-strong;
-                                    background: anchor.selected ? Theme.accent : transparent;
+                                    border-color: anchor.selected ? Theme.accent-fill : Theme.border-strong;
+                                    background: anchor.selected ? Theme.accent-fill : transparent;
+
+                                    if (anchor.selected) : Text {
+                                        text: "✓";
+                                        color: Theme.text-strong;
+                                        font-size: Theme.font-tiny;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
                                 }
 
                                 Text {
                                     text: anchor.name;
-                                    color: anchor.selected ? Theme.text-strong : Theme.text-secondary;
-                                    font-size: Theme.font-meta;
+                                    color: anchor.selected || anchor-area.has-hover ? Theme.text : Theme.text-secondary;
+                                    font-size: Theme.font-small;
                                     vertical-alignment: center;
                                     overflow: elide;
                                     horizontal-stretch: 1;
                                 }
-                            }
-
-                            TouchArea {
-                                clicked => { root.toggle-anchor(anchor.name); }
                             }
                         }
                     }
