@@ -18,6 +18,13 @@ export struct TableRow {
     cells: [string],
 }
 
+export struct ListItem {
+    text: string,
+    depth: int,
+    number: int,
+    styled: styled-text,
+}
+
 export struct Block {
     kind: string,
     level: int,
@@ -25,6 +32,7 @@ export struct Block {
     text: string,
     styled: styled-text,
     rows: [TableRow],
+    items: [ListItem],
 }
 
 export struct MessageData {
@@ -67,6 +75,39 @@ component BlockView inherits Rectangle {
             font-size: block.level <= 1 ? 24px : (block.level == 2 ? 20px : 17px);
             font-weight: block.level <= 1 ? Theme.weight-extrabold : Theme.weight-bold;
             wrap: word-wrap;
+        }
+
+        if (block.kind == "subhead") : Text {
+            text: block.text;
+            color: Theme.text-strong;
+            font-size: Theme.font-body-large;
+            font-weight: Theme.weight-semibold;
+            wrap: word-wrap;
+        }
+
+        if (block.kind == "list") : VerticalLayout {
+            spacing: 2px;
+
+            for item in block.items : HorizontalLayout {
+                padding-left: item.depth * Theme.space-3;
+                spacing: Theme.space-2;
+                cross-axis-alignment: start;
+
+                Text {
+                    text: item.number > 0 ? (item.number + ".") : "•";
+                    color: Theme.text-muted;
+                    font-size: Theme.font-body;
+                    width: 18px;
+                    horizontal-alignment: right;
+                }
+
+                StyledText {
+                    text: item.styled;
+                    default-color: Theme.text;
+                    default-font-size: Theme.font-body;
+                    horizontal-stretch: 1;
+                }
+            }
         }
 
         if (block.kind == "para") : StyledText {

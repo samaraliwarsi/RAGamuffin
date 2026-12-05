@@ -52,8 +52,9 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
 1. **UI thread only for UI updates.** Worker threads send `Ev` values over an mpsc channel; the
    40 ms `slint::Timer` in `gui()` applies them. Never touch `AppWindow` from a spawned thread.
 2. **Slint `StyledText` rejects headings, fenced code blocks, block quotes and horizontal
-   rules.** `markdown.rs` splits them into blocks; `BlockView` renders each kind with a
-   dedicated element. Paragraphs keep `StyledText` for inline formatting.
+   rules.** `markdown.rs` splits those, plus subheads (`**…**` on its own line) and lists, into
+   blocks; `BlockView` renders each kind with a dedicated element. Paragraphs and list items keep
+   `StyledText` for inline formatting; headings strip surrounding bold markers.
 3. **ComboBox quirks.** Replacing its model after startup resets the selection
    (slint-ui/slint#11970), so `model-options` is static in `main.slint` and set before the value.
    The widget also regains focus when its popup closes, which is why focus moves to the input on

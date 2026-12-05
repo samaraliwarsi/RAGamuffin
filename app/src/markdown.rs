@@ -6,13 +6,23 @@
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Block {
-    /// heading | para | code | quote | hr | table
+    /// heading | subhead | para | list | code | quote | hr | table
     pub kind: &'static str,
     pub level: i32,
     pub lang: String,
     pub text: String,
     /// Populated for `table` blocks: header row first.
     pub rows: Vec<Vec<String>>,
+    /// Populated for `list` blocks.
+    pub items: Vec<ListItem>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ListItem {
+    pub text: String,
+    pub depth: i32,
+    /// 0 for a bullet, otherwise the ordered number.
+    pub number: i32,
 }
 
 impl Block {
@@ -23,8 +33,37 @@ impl Block {
             lang,
             text,
             rows: Vec::new(),
+            items: Vec::new(),
         }
     }
+}
+
+fn list_item(line: &str) -> Option<ListItem> {
+    let indent = line.len() - line.trim_start().len();
+    let body = line.trim_start();
+    let depth = (indent / 2).min(6) as i32;
+    for marker in ["- ", "* ", "+ ", "◦ ", "• ", "· "] {
+        if let Some(rest) = body.strip_prefix(marker) {
+            return Some(ListItem {
+                text: rest.trim().to_string(),
+                depth,
+                number: 0,
+            });
+        }
+    }
+    let dot = body.find(". ")?;
+    let number = body[..dot].parse::<i32>().ok()?;
+    Some(ListItem {
+        text: body[dot + 2..].trim().to_string(),
+        depth,
+        number,
+    })
+}
+
+fn is_standalone_bold(line: &str) -> Option<String> {
+    let body = line.trim();
+    let inner = body.strip_prefix("**")?.strip_suffix("**")?;
+    (!inner.is_empty() && !inner.contains("**")).then(|| inner.trim().to_string())
 }
 
 fn is_table_separator(line: &str) -> bool {
@@ -94,13 +133,44 @@ pub fn split(text: &str) -> Vec<Block> {
         // ATX heading.
         if let Some(rest) = trimmed.strip_prefix('#') {
             let level = 1 + rest.chars().take_while(|c| *c == '#').count();
-            let body = rest.trim_start_matches('#').trim().to_string();
+            let raw = rest.trim_start_matches('#').trim();
+            let body = is_standalone_bold(raw).unwrap_or_else(|| raw.to_string());
             if !body.is_empty() {
                 flush(&mut para, &mut blocks);
                 blocks.push(Block::new("heading", level as i32, String::new(), body));
                 i += 1;
                 continue;
             }
+        }
+
+        // A line that is only bold text acts as a small section label.
+        if let Some(body) = is_standalone_bold(trimmed) {
+            flush(&mut para, &mut blocks);
+            blocks.push(Block::new("subhead", 0, String::new(), body));
+            i += 1;
+            continue;
+        }
+
+        // Bullet or ordered list. Nested lines keep their indentation as depth.
+        if let Some(first) = list_item(trimmed) {
+            flush(&mut para, &mut blocks);
+            let mut items = vec![first];
+            i += 1;
+            while i < lines.len() {
+                if lines[i].trim().is_empty() {
+                    break;
+                }
+                if let Some(item) = list_item(lines[i]) {
+                    items.push(item);
+                    i += 1;
+                } else {
+                    break;
+                }
+            }
+            let mut block = Block::new("list", 0, String::new(), String::new());
+            block.items = items;
+            blocks.push(block);
+            continue;
         }
 
         // Block quote.
@@ -158,10 +228,32 @@ mod tests {
     }
 
     #[test]
-    fn keeps_lists_inside_paragraphs() {
-        let blocks = split("- one\n- two\n");
+    fn parses_lists_and_numbers() {
+        let blocks = split("- one\n  ◦ nested\n1. two\n2. three\n");
         assert_eq!(blocks.len(), 1);
+        assert_eq!(blocks[0].kind, "list");
+        assert_eq!(blocks[0].items.len(), 4);
+        assert_eq!(blocks[0].items[0].text, "one");
+        assert_eq!(blocks[0].items[1].depth, 1);
+        assert_eq!(blocks[0].items[2].number, 1);
+        assert_eq!(blocks[0].items[3].number, 2);
+    }
+
+    #[test]
+    fn standalone_bold_becomes_a_subhead() {
+        let blocks = split("Intro\n\n**Canon Facts**\n\n- one\n");
         assert_eq!(blocks[0].kind, "para");
+        assert_eq!(blocks[1].kind, "subhead");
+        assert_eq!(blocks[1].text, "Canon Facts");
+        assert_eq!(blocks[2].kind, "list");
+    }
+
+    #[test]
+    fn headings_drop_bold_markers() {
+        let blocks = split("### **Canon Facts**\n");
+        assert_eq!(blocks[0].kind, "heading");
+        assert_eq!(blocks[0].level, 3);
+        assert_eq!(blocks[0].text, "Canon Facts");
     }
 
     #[test]

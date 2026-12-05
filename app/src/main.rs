@@ -995,6 +995,21 @@ fn to_message_data(message: &UiMsg) -> MessageData {
                         })
                         .collect::<Vec<_>>(),
                 ))),
+                items: ModelRc::from(Rc::new(VecModel::from(
+                    block
+                        .items
+                        .iter()
+                        .map(|item| ListItem {
+                            text: item.text.clone().into(),
+                            depth: item.depth,
+                            number: item.number,
+                            styled: slint::StyledText::from_markdown(&item.text)
+                                .unwrap_or_else(|_| {
+                                    slint::StyledText::from_plain_text(&item.text)
+                                }),
+                        })
+                        .collect::<Vec<_>>(),
+                ))),
             }
         })
         .collect();
