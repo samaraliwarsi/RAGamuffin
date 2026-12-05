@@ -28,8 +28,11 @@ target\release\ragamuffin.exe        # GUI (no console in release)
 target\release\ragamuffin-cli.exe    # terminal commands
 ```
 
-The MSVC build tools (2026) are required. A cold release build compiles Slint and takes about a
-minute; incremental builds are a few seconds.
+The MSVC build tools (2026) and the Windows SDK (`rc.exe`) are required. `build.rs` embeds the
+icon and version information into both binaries, finding `rc.exe` on `PATH` or under
+`Windows Kits\10\bin`; if it is missing, the build still succeeds with a warning and an iconless
+executable. A cold release build compiles Slint and takes about a minute; incremental builds are
+a few seconds.
 
 ## Binaries and CLI
 
@@ -158,9 +161,8 @@ when your Ollama models change.
 .\install.ps1     # build + install + Desktop/Start Menu shortcuts
 ```
 
-Both build first. `install.ps1` also generates `ragamuffin.ico` from `ui/icon.png` for the
-shortcuts. The executable itself does not embed an icon yet, so copying just the exe elsewhere
-shows a generic icon; shortcuts and the window use the logo.
+Both build first. The icon and version information are embedded in the executables, so
+shortcuts point at the exe's own icon and the app looks right wherever the exe is copied.
 
 The install destination defaults to `D:\Apps\Ragamuffin` when a `D:` drive exists, otherwise
 `%LOCALAPPDATA%\Programs\Ragamuffin`; pass `-Destination` to override.

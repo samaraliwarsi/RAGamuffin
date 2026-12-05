@@ -88,6 +88,8 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
   k=60 unless you have a reason.
 - **Add a chat block type:** `markdown.rs` (parse), `main.slint` (struct + `BlockView`), and
   `to_message_data` in `main.rs`.
+- **Change the app icon:** replace `ui/icon.png` and regenerate `ui/icon.ico`; `build.rs` embeds
+  the ICO and version info into both executables with `rc.exe`.
 
 ## Testing and data
 

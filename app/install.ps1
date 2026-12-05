@@ -40,26 +40,6 @@ try {
     Copy-Item 'target\release\ragamuffin-cli.exe' $Destination -Force
     Copy-Item 'README.md' $Destination -Force
 
-    # The icon is stored as a PNG; wrap it in an ICO container for the shortcut.
-    $png = [IO.File]::ReadAllBytes((Join-Path $root 'ui\icon.png'))
-    $icoPath = Join-Path $Destination 'ragamuffin.ico'
-    $stream = New-Object IO.MemoryStream
-    $writer = New-Object IO.BinaryWriter($stream)
-    $writer.Write([UInt16]0)      # reserved
-    $writer.Write([UInt16]1)      # type: icon
-    $writer.Write([UInt16]1)      # one image
-    $writer.Write([byte]0)        # width 256
-    $writer.Write([byte]0)        # height 256
-    $writer.Write([byte]0)        # palette
-    $writer.Write([byte]0)        # reserved
-    $writer.Write([UInt16]1)      # planes
-    $writer.Write([UInt16]32)     # bits per pixel
-    $writer.Write([UInt32]$png.Length)
-    $writer.Write([UInt32]22)     # offset of image data
-    $writer.Write($png)
-    $writer.Flush()
-    [IO.File]::WriteAllBytes($icoPath, $stream.ToArray())
-
     if (-not $NoShortcuts) {
         $target = Join-Path $Destination 'ragamuffin.exe'
         $shell = New-Object -ComObject WScript.Shell
@@ -69,7 +49,7 @@ try {
             $shortcut = $shell.CreateShortcut($link)
             $shortcut.TargetPath = $target
             $shortcut.WorkingDirectory = $Destination
-            $shortcut.IconLocation = $icoPath
+            $shortcut.IconLocation = "$target,0"
             $shortcut.Description = 'Ragamuffin - local RAG for your vault'
             $shortcut.Save()
             Write-Output "shortcut: $link"

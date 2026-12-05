@@ -21,7 +21,8 @@ Ollama for chat and embeddings.
     ├── ui/
     │   ├── main.slint         # window, sidebar, chat, settings overlay
     │   ├── settings-panel.slint
-    │   └── icon.png           # window icon; install.ps1 wraps it into a .ico
+    │   ├── icon.png           # window icon
+    │   └── icon.ico           # embedded into the executables by build.rs
     ├── tests/
     │   └── repo.rs            # documentation and repository checks
     └── src/
