@@ -192,6 +192,18 @@ The portable zip still works; after extracting a downloaded zip, unblock the fil
 The install destination defaults to `D:\Apps\Ragamuffin` when a `D:` drive exists, otherwise
 `%LOCALAPPDATA%\Programs\Ragamuffin`; pass `-Destination` to override.
 
+## Releasing
+
+1. Bump `version` in `Cargo.toml` and rebuild.
+2. Run `cargo test`, then `.\package.ps1`.
+3. Create an annotated tag matching the version:
+   `git tag -a v0.2.0 -m "RAGamuffin v0.2.0"`.
+4. Push the commit and tag: `git push origin main v0.2.0`.
+5. Create a GitHub Release from the tag and attach the `dist` artifacts (setup + zip). CI
+   uploads the same files as per-run artifacts, but a Release is what users see.
+
+Tag every notable version; create a Release only when you are publishing binaries.
+
 ## Tests and CI
 
 ```bash
