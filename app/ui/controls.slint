@@ -10,6 +10,9 @@ export component AppButton inherits Rectangle {
     in property <string> text: "";
     in property <string> variant: "secondary";
     in property <bool> enabled: true;
+    in property <bool> active: false;
+    in property <length> button-height: Theme.control-md;
+    in property <length> text-size: Theme.font-body-small;
     callback clicked();
 
     property <bool> is-primary: variant == "primary";
@@ -18,7 +21,7 @@ export component AppButton inherits Rectangle {
     property <bool> is-quiet-danger: variant == "quiet-danger";
     property <bool> hovered: area.has-hover && enabled;
 
-    height: Theme.control-md;
+    height: root.button-height;
     border-radius: Theme.radius-sm;
     border-width: is-quiet ? 0px : 1px;
     border-color: !enabled
@@ -39,7 +42,7 @@ export component AppButton inherits Rectangle {
                 : is-quiet-danger
                     ? (hovered ? Theme.danger-soft : transparent)
                     : is-quiet
-                        ? (hovered ? Theme.hover : transparent)
+                        ? (root.active ? Theme.accent-soft : (hovered ? Theme.hover : transparent))
                         : (hovered ? Theme.selected : Theme.raised);
 
     fs := FocusScope {
@@ -66,9 +69,9 @@ export component AppButton inherits Rectangle {
                 : root.is-quiet-danger
                     ? Theme.danger
                     : root.is-quiet
-                        ? (root.hovered ? Theme.text : Theme.text-secondary)
+                        ? (root.active ? Theme.accent : (root.hovered ? Theme.text : Theme.text-secondary))
                         : Theme.text;
-        font-size: Theme.font-body-small;
+        font-size: root.text-size;
         font-weight: root.is-primary || root.is-danger ? Theme.weight-semibold : Theme.weight-regular;
         horizontal-alignment: center;
         vertical-alignment: center;

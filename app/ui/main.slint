@@ -198,25 +198,16 @@ component MessageView inherits Rectangle {
 
             Rectangle { horizontal-stretch: 1; }
 
-            Rectangle {
-                width: 46px;
-                height: 18px;
-                border-radius: Theme.radius-sm;
-                background: copy-area.has-hover ? Theme.selected : transparent;
-
-                copy-area := TouchArea {
-                    clicked => {
-                        root.copy-clicked(root.msg.text);
-                        root.copied = true;
-                    }
-                }
-
-                Text {
-                    text: root.copied ? "Copied" : "Copy";
-                    color: root.copied ? Theme.accent : (copy-area.has-hover ? Theme.text-strong : Theme.text-faint);
-                    font-size: Theme.font-meta;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
+            AppButton {
+                text: root.copied ? "Copied" : "Copy";
+                variant: "quiet";
+                button-height: 20px;
+                text-size: Theme.font-meta;
+                width: 52px;
+                active: root.copied;
+                clicked => {
+                    root.copy-clicked(root.msg.text);
+                    root.copied = true;
                 }
             }
         }

@@ -223,6 +223,9 @@ default `std-widgets` equivalents so hover, focus and disabled states stay consi
 (outlined red, used for Clear chat in the sidebar). Disabled buttons always fall back to the
 neutral surface + faint text, never an opacity trick.
 
+Quiet buttons also take `active` (accent text on accent-soft) and `button-height` / `text-size`
+overrides — the message Copy button uses these for its "Copied" state and compact size.
+
 The UI ships with the **Allo** typeface (OFL, see `ui/fonts/OFL.txt`), imported by `main.slint`.
 To change the typeface, replace the four `.otf`/`.ttf` files and update the imports and
 `default-font-family`; Slint embeds them at compile time (TTF/OTF/TTC only, no system install).
