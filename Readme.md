@@ -38,12 +38,26 @@ The app is a single native Windows binary (Rust + Slint) that talks to a local O
 
 ## Install
 
-Prebuilt (portable):
+Prebuilt (installer, recommended): download `Ragamuffin-0.1.0-setup.exe` from the
+[releases page](https://github.com/samaraliwarsi/RAGamuffin/releases) and run it. It installs
+per-user (no admin), adds a Start Menu shortcut, and includes an uninstaller. The setup is
+unsigned, so Windows shows one SmartScreen prompt; the files it installs are not tagged, so
+normal launches are clean.
+
+Portable alternative:
 
 ```text
 unzip Ragamuffin-0.1.0-win64.zip
 ragamuffin.exe
 ```
+
+If Windows warns about the extracted exe (Mark-of-the-Web), unblock the folder once:
+
+```powershell
+Get-ChildItem -Recurse | Unblock-File
+```
+
+or right-click the exe, **Properties**, and tick **Unblock**.
 
 From source:
 

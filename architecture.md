@@ -17,6 +17,7 @@ Ollama for chat and embeddings.
     ├── Cargo.toml
     ├── build.rs               # compiles ui/main.slint
     ├── package.ps1            # release build + portable zip
+    ├── installer.iss          # Inno Setup per-user installer
     ├── install.ps1            # build, install, shortcuts + icon
     ├── ui/
     │   ├── main.slint         # window, sidebar, chat, settings overlay
