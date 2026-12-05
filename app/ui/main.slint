@@ -494,13 +494,19 @@ export component AppWindow inherits Window {
     in-out property <string> num-ctx: "8192";
     in-out property <string> app-version: "";
     in-out property <string> settings-scope: "";
+    in-out property <int> settings-tab: 0;
+    in-out property <string> default-model: "";
+    in-out property <string> default-num-ctx: "8192";
+    in-out property <string> default-mode: "Strict";
+    in-out property <string> default-system-prompt: "";
 
     callback send-message(string);
     callback stop-generation();
     callback sync-vault();
     callback model-changed(string);
-    callback open-settings();
-    callback save-settings(string, string, string, string, string);
+    callback open-settings(int);
+    callback save-vault-settings(string, string, string, string);
+    callback save-global-settings(string, string, string, string, string);
     callback toggle-anchor(string);
     callback switch-vault(string);
     callback remove-vault(string);
@@ -547,7 +553,7 @@ export component AppWindow inherits Window {
                 return reject;
             }
             if (event.modifiers.control && event.text == ",") {
-                root.open-settings();
+                root.open-settings(0);
                 return accept;
             }
             return reject;
@@ -598,8 +604,8 @@ export component AppWindow inherits Window {
                 }
 
                 Button {
-                    text: "Settings";
-                    clicked => { root.open-settings(); }
+                    text: "Vault settings";
+                    clicked => { root.open-settings(0); }
                 }
 
                 Rectangle {
@@ -834,16 +840,25 @@ export component AppWindow inherits Window {
 
     SettingsPanel {
         visible: root.settings-open;
+        tab <=> root.settings-tab;
+        model-options: root.model-options;
         scope: root.settings-scope;
         vault-path <=> root.vault-path;
         system-prompt <=> root.system-prompt;
         mode <=> root.mode;
-        keep-alive <=> root.keep-alive;
         num-ctx <=> root.num-ctx;
+        keep-alive <=> root.keep-alive;
+        default-model <=> root.default-model;
+        default-num-ctx <=> root.default-num-ctx;
+        default-mode <=> root.default-mode;
+        default-system-prompt <=> root.default-system-prompt;
 
         close-clicked => { root.settings-open = false; }
-        save-clicked(path, prompt, mode, keepalive, nctx) => {
-            root.save-settings(path, prompt, mode, keepalive, nctx);
+        save-vault-clicked(path, prompt, mode, nctx) => {
+            root.save-vault-settings(path, prompt, mode, nctx);
+        }
+        save-global-clicked(keepalive, model, nctx, mode, prompt) => {
+            root.save-global-settings(keepalive, model, nctx, mode, prompt);
         }
     }
 

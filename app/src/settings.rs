@@ -20,7 +20,6 @@ ideating, separate canon facts from new ideas clearly.";
 pub struct Prefs {
     pub model: String,
     pub num_ctx: u32,
-    pub keep_alive: String,
     pub mode: String,
     pub system_prompt: String,
 }
@@ -97,7 +96,6 @@ impl Settings {
         Prefs {
             model: self.model.clone(),
             num_ctx: self.num_ctx,
-            keep_alive: self.keep_alive.clone(),
             mode: self.mode.clone(),
             system_prompt: self.system_prompt.clone(),
         }
@@ -106,7 +104,6 @@ impl Settings {
     pub fn apply_prefs(&mut self, prefs: Prefs) {
         self.model = prefs.model;
         self.num_ctx = prefs.num_ctx;
-        self.keep_alive = prefs.keep_alive;
         self.mode = prefs.mode;
         self.system_prompt = prefs.system_prompt;
     }
@@ -227,7 +224,6 @@ mod tests {
         settings.defaults = Some(Prefs {
             model: "m".into(),
             num_ctx: 2048,
-            keep_alive: "15m".into(),
             mode: "Creative".into(),
             system_prompt: "default".into(),
         });

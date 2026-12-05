@@ -160,6 +160,11 @@ fn sync_settings_to_ui(ui: &AppWindow, s: &settings::Settings) {
     ui.set_mode(s.mode.clone().into());
     ui.set_keep_alive(s.keep_alive.clone().into());
     ui.set_num_ctx(s.num_ctx.to_string().into());
+    let defaults = s.defaults.clone().unwrap_or_else(|| s.prefs());
+    ui.set_default_model(defaults.model.into());
+    ui.set_default_num_ctx(defaults.num_ctx.to_string().into());
+    ui.set_default_mode(defaults.mode.into());
+    ui.set_default_system_prompt(defaults.system_prompt.into());
     ui.set_settings_scope(if s.vault_path.trim().is_empty() {
         "No vault selected — editing defaults".into()
     } else {
@@ -271,7 +276,8 @@ fn command(id: &str, label: &str, shortcut: &str) -> CommandItem {
 
 fn palette_commands(messages: &[UiMsg], s: &settings::Settings) -> Vec<CommandItem> {
     let mut commands = vec![
-        command("settings", "Open Settings…", "Ctrl+,"),
+        command("vault-settings", "Vault settings…", "Ctrl+,"),
+        command("global-settings", "Global settings…", ""),
         command("sync", "Sync vault", ""),
         command("clear", "Clear chat…", ""),
         command("sidebar", "Toggle sidebar", "Ctrl+B"),
@@ -283,11 +289,11 @@ fn palette_commands(messages: &[UiMsg], s: &settings::Settings) -> Vec<CommandIt
     let has_assistant = messages
         .iter()
         .any(|message| message.role == "assistant" && !message.text.trim().is_empty());
-    commands[1].enabled = !s.vault_path.trim().is_empty();
-    commands[2].enabled = !messages.is_empty();
-    commands[2].danger = true;
-    commands[4].enabled = has_assistant;
-    commands[6].enabled = !s.vault_path.trim().is_empty();
+    commands[2].enabled = !s.vault_path.trim().is_empty();
+    commands[3].enabled = !messages.is_empty();
+    commands[3].danger = true;
+    commands[5].enabled = has_assistant;
+    commands[7].enabled = !s.vault_path.trim().is_empty();
     for vault in &s.known_vaults {
         if vault != &s.vault_path {
             commands.push(CommandItem {
@@ -339,8 +345,9 @@ fn copy_last_answer(ui: &AppWindow, messages: &[UiMsg]) {
     }
 }
 
-fn open_settings(ui: &AppWindow, s: &settings::Settings) {
+fn open_settings(ui: &AppWindow, s: &settings::Settings, tab: i32) {
     sync_settings_to_ui(ui, s);
+    ui.set_settings_tab(tab);
     ui.set_settings_open(true);
 }
 
@@ -462,18 +469,18 @@ fn gui() -> Result<(), slint::PlatformError> {
     // Open settings, focused on the persisted values.
     let weak_settings = ui.as_weak();
     let settings_open = settings.clone();
-    ui.on_open_settings(move || {
+    ui.on_open_settings(move |tab| {
         if let Some(ui) = weak_settings.upgrade() {
-            open_settings(&ui, &settings_open.borrow());
+            open_settings(&ui, &settings_open.borrow(), tab);
         }
     });
 
-    // Save settings. A changed vault switches the whole database.
+    // Save vault settings. A changed vault switches the whole database.
     let settings_save = settings.clone();
     let weak_save = ui.as_weak();
     let messages_save = messages.clone();
     let anchors_save = anchors.clone();
-    ui.on_save_settings(move |path, prompt, mode, keepalive, num_ctx| {
+    ui.on_save_vault_settings(move |path, prompt, mode, num_ctx| {
         let previous_vault = settings_save.borrow().vault_path.clone();
         let saved = {
             let mut s = settings_save.borrow_mut();
@@ -484,7 +491,6 @@ fn gui() -> Result<(), slint::PlatformError> {
             s.vault_path = new_path.clone();
             s.system_prompt = prompt.to_string();
             s.mode = mode.to_string();
-            s.keep_alive = keepalive.to_string();
             s.num_ctx = num_ctx
                 .trim()
                 .parse()
@@ -510,6 +516,34 @@ fn gui() -> Result<(), slint::PlatformError> {
                     format!("settings saved · {} · ctx {}", saved.model, saved.num_ctx).into(),
                 );
             }
+        }
+    });
+
+    // Global settings: keep-alive and the defaults for vaults that have no saved settings.
+    let settings_global = settings.clone();
+    let weak_global = ui.as_weak();
+    ui.on_save_global_settings(move |keepalive, model, num_ctx, mode, prompt| {
+        let saved = {
+            let mut s = settings_global.borrow_mut();
+            s.keep_alive = keepalive.to_string();
+            s.defaults = Some(settings::Prefs {
+                model: model.to_string(),
+                num_ctx: num_ctx
+                    .trim()
+                    .parse()
+                    .unwrap_or(settings::DEFAULT_NUM_CTX)
+                    .clamp(512, 131_072),
+                mode: mode.to_string(),
+                system_prompt: prompt.to_string(),
+            });
+            settings::save(&s);
+            s.clone()
+        };
+        if let Some(ui) = weak_global.upgrade() {
+            ui.set_settings_open(false);
+            ui.set_status(
+                format!("global settings saved · keep-alive {}", saved.keep_alive).into(),
+            );
         }
     });
 
@@ -702,7 +736,8 @@ fn gui() -> Result<(), slint::PlatformError> {
         ui.set_palette_open(false);
         let id = id.to_string();
         match id.as_str() {
-            "settings" => open_settings(&ui, &settings_run.borrow()),
+            "vault-settings" => open_settings(&ui, &settings_run.borrow(), 0),
+            "global-settings" => open_settings(&ui, &settings_run.borrow(), 1),
             "sync" => ui.invoke_sync_vault(),
             "clear" => ui.set_confirm_clear_open(true),
             "sidebar" => {
@@ -754,8 +789,9 @@ fn gui() -> Result<(), slint::PlatformError> {
         }
     });
 
-    if std::env::var_os("RAGAMUFFIN_SETTINGS").is_some() {
-        ui.set_settings_open(true);
+    if let Some(value) = std::env::var_os("RAGAMUFFIN_SETTINGS") {
+        let tab = if value == "global" { 1 } else { 0 };
+        open_settings(&ui, &settings.borrow(), tab);
     }
 
     // Event pump on the UI thread.
