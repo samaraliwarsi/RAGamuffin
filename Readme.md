@@ -60,6 +60,10 @@ Get-ChildItem -Recurse | Unblock-File
 
 or right-click the exe, **Properties**, and tick **Unblock**.
 
+If the setup reports `Setup was unable to create the directory ...\is-*.tmp` (error 5), it was
+launched from a restricted folder (a sandboxed or write-protected directory). Move the installer
+to your Downloads folder and run it from there.
+
 From source:
 
 ```bash
