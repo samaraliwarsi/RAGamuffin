@@ -232,9 +232,14 @@ export component AppTextArea inherits Rectangle {
     in property <bool> enabled: true;
     in property <length> area-height: 120px;
     in property <bool> submit-on-enter: false;
+    in property <bool> auto-grow: false;
+    in property <length> min-area-height: 72px;
+    in property <length> max-area-height: 176px;
     callback accepted(string);
 
-    height: root.area-height;
+    height: root.auto-grow
+        ? min(root.max-area-height, max(root.min-area-height, content.preferred-height + 2 * Theme.space-2))
+        : root.area-height;
     background: Theme.bg;
     border-radius: Theme.radius-sm;
 

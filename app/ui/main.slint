@@ -1166,7 +1166,7 @@ export component AppWindow inherits Window {
             }
 
             Rectangle {
-                height: Theme.control-lg + Theme.space-6 + 2 * Theme.space-4;
+                height: input.height + 2 * Theme.space-4;
                 background: Theme.chrome;
 
                 HorizontalLayout {
@@ -1178,8 +1178,10 @@ export component AppWindow inherits Window {
                         horizontal-stretch: 1;
                         text <=> root.current-input;
                         placeholder: "Ask about your notes...";
-                        area-height: Theme.control-lg + Theme.space-6;
                         submit-on-enter: true;
+                        auto-grow: true;
+                        min-area-height: Theme.control-lg + Theme.space-6;
+                        max-area-height: Theme.control-lg + 7 * Theme.space-5;
 
                         accepted(text) => {
                             if (text != "" && !root.is-loading) {
