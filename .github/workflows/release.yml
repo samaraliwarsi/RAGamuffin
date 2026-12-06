@@ -27,8 +27,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app
-      - name: Test
-        run: cargo test --quiet
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
       - name: Package zip and setup
@@ -53,8 +51,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app
-      - name: Test
-        run: cargo test --quiet
       - name: Package app, zip and dmg
         run: |
           chmod +x package-mac.sh

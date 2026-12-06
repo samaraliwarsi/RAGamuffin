@@ -286,6 +286,7 @@ To publish:
    - Windows: portable zip + Inno setup
    - macOS: Apple Silicon `.app` zip + DMG
 
+Tests run in CI on `main` and PRs, not again in Release; the release workflow only builds/packages.
 Tags alone do not build anything. Intel Macs build locally with `package-mac.sh`. Publishing a
 release is the only step that produces binaries for users.
 
