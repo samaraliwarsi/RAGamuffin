@@ -328,6 +328,12 @@ Runs unit tests for chunking, symbol detection, search-text expansion, deletion,
 retrieval source-recall fixtures, repository-hygiene checks and no-private-data checks. The
 Release workflow runs the same suite on Windows and macOS.
 
+Model-level evaluation is manual and needs Ollama:
+
+```bash
+cargo run --example model_eval -- ../eval/story.json
+```
+
 ## Known limitations
 
 - No signed installer; the portable zip plus `install.ps1` is the distribution path.

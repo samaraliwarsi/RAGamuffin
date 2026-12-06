@@ -143,6 +143,9 @@ no private data tracked by git). Normal pushes run no Actions; the Release workf
 suite on Windows and macOS. `app/tests/retrieval_recall.rs` tracks expected source recall with
 fixed embeddings, so it does not need Ollama.
 
+Model-level evaluation is manual: `cargo run --example model_eval -- ../eval/story.json` from
+`app/`; it needs Ollama and checks expected source citations.
+
 Never use a real vault for automated tests. Use `RAGAMUFFIN_DATA_DIR` and a temporary folder.
 Do not commit anything inside the user's vault repositories; `.muffinindex`/`.muffindata` are
 self-ignored.

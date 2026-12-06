@@ -1,0 +1,18 @@
+{
+  "vault": "fixtures/story",
+  "model": "gemma4:12b",
+  "cases": [
+    {
+      "question": "Who is Mara and what does she carry?",
+      "expected_sources": ["mara.md"]
+    },
+    {
+      "question": "Why is the northern pass closed?",
+      "expected_sources": ["pass.md"]
+    },
+    {
+      "question": "What is on the market list?",
+      "expected_sources": ["market.md"]
+    }
+  ]
+}

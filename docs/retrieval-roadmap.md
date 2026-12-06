@@ -39,4 +39,5 @@ until the digest fits the model context, then answers from the digest.
 
 5. **Evaluation** — started.
    - Hermetic source-recall fixture in `app/tests/retrieval_recall.rs`.
-   - Next: larger fixture vaults with expected-answer cases and model-level checks.
+   - Model-level fixture at `eval/story.json`; checks that answers cite the expected source paths.
+   - Next: larger fixture vaults and answer-quality assertions beyond citations.
