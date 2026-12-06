@@ -22,9 +22,10 @@ until the digest fits the model context, then answers from the digest.
    - `/survey` remains the keyboard alias.
    - Generation style (Strict/Creative) remains independent.
 
-2. **Coverage panel**
-   - Show files searched, files summarized/read, and files omitted.
-   - Attach citations to survey answers.
+2. **Coverage panel** — implemented.
+   - Quick answers show retrieved chunk/file counts.
+   - Survey answers show summarized, cached and omitted file counts.
+   - Source paths remain available in the Sources row.
 
 3. **Deep search / agentic loop**
    - Tools: list files, outline, search, read section, grep.

@@ -41,6 +41,7 @@ export struct Block {
 export struct MessageData {
     role: string,
     sources: string,
+    coverage: string,
     blocks: [Block],
     text: string,
 }
@@ -327,6 +328,25 @@ component MessageView inherits Rectangle {
                 clicked => {
                     root.copy-clicked(root.msg.sources);
                     root.sources-copied = true;
+                }
+            }
+        }
+
+        if (msg.coverage != "") : Rectangle {
+            background: Theme.surface;
+            border-radius: Theme.radius-sm;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            HorizontalLayout {
+                padding: Theme.space-2;
+
+                Text {
+                    text: msg.coverage;
+                    color: Theme.text-muted;
+                    font-size: Theme.font-meta;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
                 }
             }
         }

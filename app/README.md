@@ -26,7 +26,8 @@ embeddings. The earlier Python prototype has been removed; this crate is the pro
   reduces the summaries, then answers. Use it for whole-vault questions; normal questions stay
   on fast top-k retrieval. Summaries are cached in `.muffindata/cache/surveys/`. See
   [docs/retrieval-roadmap.md](../docs/retrieval-roadmap.md). The composer also has a per-message
-  **Quick / Deep / Survey** depth selector; Strict/Creative remains the generation mode.
+  **Quick / Deep / Survey** depth selector; Strict/Creative remains the generation mode. Answers
+  show a coverage strip with retrieved/summarized/cached/omitted counts.
 - **Persistence:** per-vault chat history in `.muffindata`; settings in AppData.
 - **Single instance:** a file lock in AppData.
 - **Second launch focuses the running window** instead of silently exiting.

@@ -43,11 +43,13 @@ struct UiMsg {
     role: String,
     sources: String,
     text: String,
+    coverage: String,
 }
 
 enum Ev {
     Chunk(String),
     Sources(String),
+    Coverage(String),
     Status(String),
     ReloadSources,
     SyncFinished,
@@ -290,21 +292,34 @@ fn refresh_vaults(ui: &AppWindow, s: &settings::Settings) {
 fn load_messages(path: &Path) -> Vec<UiMsg> {
     std::fs::read_to_string(path)
         .ok()
-        .and_then(|text| serde_json::from_str::<Vec<(String, String, String)>>(&text).ok())
+        .and_then(|text| serde_json::from_str::<Vec<Vec<String>>>(&text).ok())
         .unwrap_or_default()
         .into_iter()
-        .map(|(role, text, sources)| UiMsg {
-            role,
-            sources,
-            text,
+        .filter_map(|row| {
+            if row.len() < 3 {
+                return None;
+            }
+            Some(UiMsg {
+                role: row[0].clone(),
+                text: row[1].clone(),
+                sources: row[2].clone(),
+                coverage: row.get(3).cloned().unwrap_or_default(),
+            })
         })
         .collect()
 }
 
 fn save_messages(path: &Path, messages: &[UiMsg]) {
-    let rows: Vec<(&str, &str, &str)> = messages
+    let rows: Vec<(&str, &str, &str, &str)> = messages
         .iter()
-        .map(|m| (m.role.as_str(), m.text.as_str(), m.sources.as_str()))
+        .map(|m| {
+            (
+                m.role.as_str(),
+                m.text.as_str(),
+                m.sources.as_str(),
+                m.coverage.as_str(),
+            )
+        })
         .collect();
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
@@ -499,11 +514,13 @@ fn gui() -> Result<(), slint::PlatformError> {
                 role: "user".into(),
                 sources: String::new(),
                 text: "Render check: headings, code, quote, table.".into(),
+                coverage: String::new(),
             });
             msgs.push(UiMsg {
                 role: "assistant".into(),
                 sources: "docs/example.md".into(),
                 text: DEMO_TEXT.into(),
+                coverage: "Demo: 1 source".into(),
             });
         }
         rebuild(&ui, &messages.borrow());
@@ -860,11 +877,13 @@ fn gui() -> Result<(), slint::PlatformError> {
                 role: "user".into(),
                 sources: String::new(),
                 text: text.clone(),
+                coverage: String::new(),
             });
             msgs.push(UiMsg {
                 role: "assistant".into(),
                 sources: String::new(),
                 text: String::new(),
+                coverage: String::new(),
             });
         }
 
@@ -1116,6 +1135,14 @@ fn gui() -> Result<(), slint::PlatformError> {
                         drop(msgs);
                         rebuild(&ui, &msgs_timer.borrow());
                     }
+                    Ev::Coverage(coverage) => {
+                        let mut msgs = msgs_timer.borrow_mut();
+                        if let Some(last) = msgs.last_mut() {
+                            last.coverage = coverage;
+                        }
+                        drop(msgs);
+                        rebuild(&ui, &msgs_timer.borrow());
+                    }
                     Ev::Status(text) => ui.set_status(text.into()),
                     Ev::ReloadSources => {
                         let db_path = paths::current_db(&settings_timer.borrow());
@@ -1169,8 +1196,12 @@ fn run_query(
     k: usize,
 ) -> anyhow::Result<()> {
     let store = db::Store::open(db_path)?;
-    let (context, sources, _) = retrieve(&store, query, k, anchors)?;
+    let (context, sources, hits) = retrieve(&store, query, k, anchors)?;
     tx.send(Ev::Sources(sources.join(", ")))?;
+    tx.send(Ev::Coverage(format!(
+        "Retrieved {hits} chunks from {} files",
+        sources.len()
+    )))?;
 
     if cancel.load(Ordering::Relaxed) {
         return Ok(());
@@ -1214,6 +1245,7 @@ fn run_survey(
     cancel: &AtomicBool,
 ) -> anyhow::Result<()> {
     let store = db::Store::open(db_path)?;
+    let total_notes = store.sources()?.len();
     let docs: Vec<db::NoteDoc> = store
         .documents()?
         .into_iter()
@@ -1228,6 +1260,7 @@ fn run_survey(
     let _ = std::fs::create_dir_all(&cache_dir);
     let summary_ctx = settings.num_ctx.clamp(4096, 16_384);
     let mut summaries = Vec::new();
+    let mut cached_count = 0usize;
     for (index, doc) in docs.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
             return Ok(());
@@ -1242,6 +1275,7 @@ fn run_survey(
         let key = format!("{:x}", Sha256::digest(digest.as_bytes()));
         let cache_path = cache_dir.join(format!("{key}.md"));
         let summary = if let Ok(cached) = std::fs::read_to_string(&cache_path) {
+            cached_count += 1;
             tx.send(Ev::Status(format!(
                 "survey: cached {}/{} — {}",
                 index + 1,
@@ -1343,6 +1377,12 @@ fn run_survey(
         "Survey of {} indexed files",
         docs.len()
     )))?;
+    tx.send(Ev::Coverage(format!(
+        "Survey: {} files summarized · {} from cache · {} omitted",
+        docs.len(),
+        cached_count,
+        total_notes.saturating_sub(docs.len())
+    )))?;
     let prompt = format!(
         "Whole-vault survey:\n\n{digest}\n\nUser question: {question}\n\n\
          Answer from the survey. State uncertainty where the survey is incomplete."
@@ -1421,6 +1461,7 @@ fn to_message_data(message: &UiMsg) -> MessageData {
     MessageData {
         role: message.role.clone().into(),
         sources: message.sources.clone().into(),
+        coverage: message.coverage.clone().into(),
         blocks: ModelRc::from(Rc::new(VecModel::from(blocks))),
         text: message.text.clone().into(),
     }

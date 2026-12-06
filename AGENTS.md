@@ -113,7 +113,8 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
     every indexed note, reduces the summaries, then answers. Strict/Creative controls generation
     only; normal chat stays on fast top-k retrieval. Per-file summaries are cached by model and
     content hash under `.muffindata/cache/surveys`. The composer exposes per-message
-    Quick/Deep/Survey depth; Survey resets to Quick after sending.
+    Quick/Deep/Survey depth; Survey resets to Quick after sending. Answers carry a compact
+    coverage summary.
 
 ## Common tasks
 
