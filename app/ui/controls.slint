@@ -231,6 +231,8 @@ export component AppTextArea inherits Rectangle {
     in property <string> placeholder: "";
     in property <bool> enabled: true;
     in property <length> area-height: 120px;
+    in property <bool> submit-on-enter: false;
+    callback accepted(string);
 
     height: root.area-height;
     background: Theme.bg;
@@ -256,6 +258,15 @@ export component AppTextArea inherits Rectangle {
             color: Theme.text;
             font-size: Theme.font-body;
             page-height: view.visible-height;
+
+            accepted => { root.accepted(root.text); }
+            key-pressed(event) => {
+                if (root.submit-on-enter && event.text == Key.Return && !event.modifiers.shift) {
+                    root.accepted(root.text);
+                    return accept;
+                }
+                reject
+            }
 
             cursor-position-changed(pos) => {
                 if (pos.y + view.content-y < 0px) {

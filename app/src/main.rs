@@ -3,7 +3,7 @@
 use ragamuffin::{db, indexer, markdown, ollama, paths, retrieve, settings};
 use std::path::PathBuf;
 use slint::{ComponentHandle, ModelRc, VecModel};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -479,6 +479,7 @@ fn gui() -> Result<(), slint::PlatformError> {
     let (tx, rx) = channel::<Ev>();
     let rx = Rc::new(RefCell::new(rx));
     let cancel = Arc::new(AtomicBool::new(false));
+    let stopped = Rc::new(Cell::new(false));
 
     sync_settings_to_ui(&ui, &settings.borrow());
     apply_theme(&ui, &settings.borrow().theme);
@@ -801,6 +802,7 @@ fn gui() -> Result<(), slint::PlatformError> {
     let settings_send = settings.clone();
     let tx_send = tx.clone();
     let cancel_send = cancel.clone();
+    let stopped_send = stopped.clone();
     ui.on_send_message(move |text| {
         let Some(ui) = weak.upgrade() else { return };
         let text = text.trim().to_string();
@@ -832,6 +834,7 @@ fn gui() -> Result<(), slint::PlatformError> {
         }
 
         ui.set_is_loading(true);
+        stopped_send.set(false);
         ui.set_current_input("".into());
         rebuild(&ui, &msgs_send.borrow());
 
@@ -866,8 +869,22 @@ fn gui() -> Result<(), slint::PlatformError> {
 
     // Stop generation.
     let cancel_stop = cancel.clone();
+    let stopped_stop = stopped.clone();
+    let messages_stop = messages.clone();
+    let weak_stop = ui.as_weak();
     ui.on_stop_generation(move || {
         cancel_stop.store(true, Ordering::Relaxed);
+        stopped_stop.set(true);
+        if let Some(ui) = weak_stop.upgrade() {
+            let mut msgs = messages_stop.borrow_mut();
+            if let Some(last) = msgs.last_mut() {
+                if last.role == "assistant" && last.text.trim().is_empty() {
+                    last.text = "Stopped.".into();
+                }
+            }
+            drop(msgs);
+            rebuild(&ui, &messages_stop.borrow());
+        }
     });
 
     // Copy button on every message.
@@ -1023,6 +1040,7 @@ fn gui() -> Result<(), slint::PlatformError> {
     let msgs_timer = messages.clone();
     let anchors_timer = anchors.clone();
     let settings_timer = settings.clone();
+    let stopped_timer = stopped.clone();
     let timer = slint::Timer::default();
     timer.start(
         slint::TimerMode::Repeated,
@@ -1034,6 +1052,9 @@ fn gui() -> Result<(), slint::PlatformError> {
                 let Some(event) = event else { break };
                 match event {
                     Ev::Chunk(chunk) => {
+                        if stopped_timer.get() {
+                            continue;
+                        }
                         let mut msgs = msgs_timer.borrow_mut();
                         if let Some(last) = msgs.last_mut() {
                             last.text.push_str(&chunk);

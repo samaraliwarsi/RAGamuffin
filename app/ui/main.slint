@@ -11,7 +11,7 @@ import "fonts/Allo-SemiBoldOblique.otf";
 import "fonts/Allo-BoldOblique.otf";
 import "fonts/Allo-ExtraBoldOblique.otf";
 import { Theme } from "theme.slint";
-import { AppButton, AppComboBox, AppInput, AppScrollView } from "controls.slint";
+import { AppButton, AppComboBox, AppScrollView, AppTextArea } from "controls.slint";
 
 
 export { Theme }
@@ -1166,7 +1166,7 @@ export component AppWindow inherits Window {
             }
 
             Rectangle {
-                height: Theme.control-lg + 2 * Theme.space-4;
+                height: Theme.control-lg + Theme.space-6 + 2 * Theme.space-4;
                 background: Theme.chrome;
 
                 HorizontalLayout {
@@ -1174,15 +1174,17 @@ export component AppWindow inherits Window {
                     spacing: Theme.space-3;
                     cross-axis-alignment: center;
 
-                    input := AppInput {
+                    input := AppTextArea {
                         horizontal-stretch: 1;
                         text <=> root.current-input;
                         placeholder: "Ask about your notes...";
-                        field-height: Theme.control-lg;
+                        area-height: Theme.control-lg + Theme.space-6;
+                        submit-on-enter: true;
 
                         accepted(text) => {
                             if (text != "" && !root.is-loading) {
                                 root.send-message(text);
+                                root.current-input = "";
                             }
                         }
                     }
