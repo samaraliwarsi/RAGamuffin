@@ -323,9 +323,9 @@ Publishing a release is the only step that produces binaries for users.
 cargo test
 ```
 
-Runs unit tests for chunking, symbol detection, search-text expansion, message storage and note
-deletion, plus integration checks that documentation has no empty code blocks and that no
-private data is tracked by git. The Release workflow runs the same suite on Windows and macOS.
+Runs unit tests for chunking, symbol detection, search-text expansion, deletion, plus
+retrieval source-recall fixtures, repository-hygiene checks and no-private-data checks. The
+Release workflow runs the same suite on Windows and macOS.
 
 ## Known limitations
 

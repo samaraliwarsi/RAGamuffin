@@ -139,7 +139,8 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
 
 `cargo test` must stay green; it includes repository checks (no empty documentation code blocks,
 no private data tracked by git). Normal pushes run no Actions; the Release workflow runs the
-suite on Windows and macOS.
+suite on Windows and macOS. `app/tests/retrieval_recall.rs` tracks expected source recall with
+fixed embeddings, so it does not need Ollama.
 
 Never use a real vault for automated tests. Use `RAGAMUFFIN_DATA_DIR` and a temporary folder.
 Do not commit anything inside the user's vault repositories; `.muffinindex`/`.muffindata` are

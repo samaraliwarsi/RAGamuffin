@@ -37,6 +37,6 @@ until the digest fits the model context, then answers from the digest.
    - Cap chunks per file so one file cannot dominate.
    - Add multi-query expansion and optional reranking.
 
-5. **Evaluation**
-   - Fixture vaults with known answers and expected source files.
-   - Track recall of expected sources, not just answer plausibility.
+5. **Evaluation** — started.
+   - Hermetic source-recall fixture in `app/tests/retrieval_recall.rs`.
+   - Next: larger fixture vaults with expected-answer cases and model-level checks.

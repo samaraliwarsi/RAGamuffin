@@ -61,6 +61,18 @@ pub fn retrieve_hits(
     k: usize,
     anchors: &[String],
 ) -> Result<Vec<crate::db::Hit>> {
+    let query_embedding =
+        ollama::embed(crate::indexer::EMBED_MODEL, &format!("search_query: {query}"))?;
+    retrieve_hits_with_embedding(store, query, &query_embedding, k, anchors)
+}
+
+pub fn retrieve_hits_with_embedding(
+    store: &Store,
+    query: &str,
+    query_embedding: &[f32],
+    k: usize,
+    anchors: &[String],
+) -> Result<Vec<crate::db::Hit>> {
     use std::collections::HashMap;
 
     let mut hits: Vec<crate::db::Hit> = Vec::new();
@@ -75,10 +87,8 @@ pub fn retrieve_hits(
     }
 
     if hits.len() < k {
-        let query_embedding =
-            ollama::embed(crate::indexer::EMBED_MODEL, &format!("search_query: {query}"))?;
         let lexical = store.search_fts(query, 30)?;
-        let semantic = store.search_vec(&query_embedding, 30)?;
+        let semantic = store.search_vec(query_embedding, 30)?;
 
         let mut scores: HashMap<i64, f64> = HashMap::new();
         for (rank, id) in lexical.iter().enumerate() {
