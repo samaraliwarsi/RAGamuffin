@@ -29,8 +29,8 @@ Ollama for chat and embeddings.
     └── src/
         ├── main.rs            # GUI: callbacks, event pump, block rendering
         ├── lib.rs             # shared library for both binaries
-        ├── bin/cli.rs         # ragamuffin-cli: --index/--stats/--ask/--selftest
-        ├── db.rs              # SQLite schema, FTS5, embeddings, messages
+        ├── bin/cli.rs         # muffin-cli: --index/--stats/--ask/--selftest
+        ├── db.rs              # SQLite index schema, FTS5, embeddings
         ├── indexer.rs         # ignore-aware walk, frontmatter, Markdown/code chunking
         ├── retrieve.rs        # BM25 + cosine, fused with RRF
         ├── ollama.rs          # embeddings (single + batch) and streaming chat
@@ -43,7 +43,7 @@ Ollama for chat and embeddings.
 
 ### Sync
 
-1. Walk the vault with the `ignore` crate. It honours `.ragamuffinignore` (custom ignore file,
+1. Walk the vault with the `ignore` crate. It honours `.muffinignore` (custom ignore file,
    highest precedence), `.ignore`, `.gitignore`, `.git/info/exclude` and the global gitignore.
    Hidden entries, `node_modules`, `target`, `dist`, `build`, `coverage`, `vendor`, `out`,
    `Pods`, lockfiles, minified assets, binaries and files over 512 KB are skipped.
@@ -73,10 +73,10 @@ Ollama for chat and embeddings.
 ## Storage
 
 - Settings and the instance lock: `%LOCALAPPDATA%\Ragamuffin`
-- One index per vault: `<vault>\.ragamuffin\index.db`; the folder writes a `.gitignore`
+- One index per vault: `<vault>\.muffinindex\index.db`; the folder writes a `.gitignore`
   containing `*` so git stays clean. Read-only vaults fall back to AppData.
 - SQLite tables: `notes`, `chunks` (`text`, `search_text`, `heading`, `ord`, `embedding`),
-  `chunks_fts` (FTS5 mirror with triggers), `messages` (role, content, sources, created_at).
+  `chunks_fts` (FTS5 mirror with triggers). Chat history is in `.muffindata/messages.json`.
 - `PRAGMA user_version = 2` marks the search-text FTS schema; older databases are migrated in
   place with an FTS rebuild.
 - Embeddings are brute-forced at query time, which is milliseconds at a few thousand chunks.
@@ -124,7 +124,7 @@ Ollama for chat and embeddings.
 
 ## Tests and CI
 
-`cargo test` runs unit tests (chunking, symbols, search text, messages, deletion) and integration
+`cargo test` runs unit tests (chunking, symbols, search text, deletion) and integration
 checks (`app/tests/repo.rs`): documentation must not contain empty code blocks and no private
 data may be tracked by git. GitHub Actions runs the same on Windows and builds the release
 binary.

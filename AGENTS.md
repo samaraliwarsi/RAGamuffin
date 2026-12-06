@@ -32,10 +32,10 @@ cd app
 CLI, for indexing and headless queries:
 
 ```bash
-target\release\ragamuffin-cli.exe --selftest
-target\release\ragamuffin-cli.exe --index
-target\release\ragamuffin-cli.exe --stats
-target\release\ragamuffin-cli.exe --ask "question"
+target\release\muffin-cli.exe --selftest
+target\release\muffin-cli.exe --index
+target\release\muffin-cli.exe --stats
+target\release\muffin-cli.exe --ask "question"
 ```
 
 Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_DATA_DIR`
@@ -73,14 +73,14 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
 5. **Schema changes need a migration.** `db.rs` uses `PRAGMA user_version`; version 2 is the
    search-text FTS schema. Migrate in place, rebuild FTS with
    `INSERT INTO chunks_fts(chunks_fts) VALUES('rebuild')`, and bump the version.
-6. **Ignore rules use the `ignore` crate.** `.ragamuffinignore` (custom, highest precedence) >
+6. **Ignore rules use the `ignore` crate.** `.muffinignore` (custom, highest precedence) >
    `.ignore` > `.gitignore` > `.git/info/exclude` > global. Reconciliation in `sync()` deletes
    notes that are gone or newly ignored; keep it working.
-7. **One index per vault.** `<vault>\.ragamuffin\index.db`; first sync creates the folder with a
-    self-ignoring `.gitignore`, seeds `<vault>\.ragamuffinignore` with `.ragamuffin/` (never
-    overwriting an existing file), and the walker skips `.ragamuffin` explicitly. Never commit an
-    index, never write into a vault except `.ragamuffin` and that ignore file, and never delete
-    user notes.
+7. **One index per vault.** `<vault>\.muffinindex\index.db`; chat lives separately in
+    `<vault>\.muffindata\messages.json`. First sync creates both folders with self-ignoring
+    `.gitignore` files, seeds `<vault>\.muffinignore` with both folder paths (never overwriting an
+    existing file), and the walker skips both explicitly. Never commit generated data, never write
+    into a vault except those folders and the ignore file, and never delete user notes.
 8. **Single instance.** `acquire_instance_lock()` holds a file lock in AppData; a second process
    focuses the existing window and exits. Keep the lock alive for the process lifetime, and keep
    the window title in `main.slint` matching `focus_running_window()`.
@@ -135,7 +135,7 @@ no private data tracked by git). Normal pushes run no Actions; the Release workf
 suite on Windows and macOS.
 
 Never use a real vault for automated tests. Use `RAGAMUFFIN_DATA_DIR` and a temporary folder.
-Do not commit anything inside the user's vault repositories; `.ragamuffin` is theirs and
+Do not commit anything inside the user's vault repositories; `.muffinindex`/`.muffindata` are
 self-ignored.
 
 ## Documentation

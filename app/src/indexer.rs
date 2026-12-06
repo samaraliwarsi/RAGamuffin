@@ -57,7 +57,7 @@ pub fn sync(store: &mut Store, vault: &Path, mut progress: impl FnMut(&str)) -> 
         .git_global(false)
         .git_exclude(true)
         .require_git(false)
-        .add_custom_ignore_filename(".ragamuffinignore")
+        .add_custom_ignore_filename(".muffinignore")
         .filter_entry(|entry| !is_ignored_dir(entry));
 
     for entry in builder.build().flatten() {
@@ -187,7 +187,9 @@ fn is_ignored_dir(entry: &ignore::DirEntry) -> bool {
 fn is_ignored_name(name: &str) -> bool {
     matches!(
         name,
-        ".ragamuffin"
+        ".muffinindex"
+            | ".muffindata"
+            | ".ragamuffin"
             | ".git"
             | ".obsidian"
             | "node_modules"
@@ -566,6 +568,8 @@ mod tests {
 
     #[test]
     fn ignores_vault_internal_directories() {
+        assert!(is_ignored_name(".muffinindex"));
+        assert!(is_ignored_name(".muffindata"));
         assert!(is_ignored_name(".ragamuffin"));
         assert!(is_ignored_name(".git"));
         assert!(is_ignored_name(".obsidian"));

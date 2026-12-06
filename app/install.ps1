@@ -36,12 +36,14 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
 
     New-Item -ItemType Directory -Force $Destination | Out-Null
-    Copy-Item 'target\release\ragamuffin.exe' $Destination -Force
-    Copy-Item 'target\release\ragamuffin-cli.exe' $Destination -Force
+    Copy-Item 'target\release\muffin.exe' $Destination -Force
+    Copy-Item 'target\release\muffin-cli.exe' $Destination -Force
+    Remove-Item (Join-Path $Destination 'ragamuffin.exe') -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path $Destination 'ragamuffin-cli.exe') -Force -ErrorAction SilentlyContinue
     Copy-Item 'README.md' $Destination -Force
 
     if (-not $NoShortcuts) {
-        $target = Join-Path $Destination 'ragamuffin.exe'
+        $target = Join-Path $Destination 'muffin.exe'
         $shell = New-Object -ComObject WScript.Shell
         foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
             if (-not $dir -or -not (Test-Path $dir)) { continue }

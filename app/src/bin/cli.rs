@@ -1,10 +1,10 @@
 //! Command-line companion for indexing and querying without the GUI.
 //!
 //! Usage:
-//!   ragamuffin-cli --selftest
-//!   ragamuffin-cli --index
-//!   ragamuffin-cli --stats
-//!   ragamuffin-cli --ask "How does indexing work?"
+//!   muffin-cli --selftest
+//!   muffin-cli --index
+//!   muffin-cli --stats
+//!   muffin-cli --ask "How does indexing work?"
 
 use ragamuffin::{db, indexer, ollama, paths, retrieve, settings};
 use std::sync::atomic::AtomicBool;
@@ -23,7 +23,7 @@ fn main() -> anyhow::Result<()> {
         }
         _ => {
             eprintln!(
-                "usage: ragamuffin-cli [--selftest|--index|--stats|--ask <question>]"
+                "usage: muffin-cli [--selftest|--index|--stats|--ask <question>]"
             );
             std::process::exit(2);
         }
@@ -90,7 +90,7 @@ fn stats() -> anyhow::Result<()> {
 
 fn ask(query: &str) -> anyhow::Result<()> {
     if query.trim().is_empty() {
-        anyhow::bail!("usage: ragamuffin-cli --ask <question>");
+        anyhow::bail!("usage: muffin-cli --ask <question>");
     }
     let settings = settings::load();
     let db_path = paths::current_db(&settings);

@@ -13,17 +13,16 @@ embeddings. The earlier Python prototype has been removed; this crate is the pro
   Fusion (k=60), top 6. Anchored notes are injected first, in reading order.
 - **Markdown and code:** heading-aware Markdown chunking, symbol-aware source chunking, and
   identifier-aware keyword search (`getUserById` also matches `user`).
-- **Per-vault storage:** one SQLite database per vault at `<vault>\.ragamuffin\index.db`.
-  Syncing creates the folder with a `.gitignore` containing `*`, and the indexer skips
-  `.ragamuffin` explicitly even if that file is missing.
-- **Excludes:** `.ragamuffinignore` (gitignore syntax) plus `.gitignore`, with reconciliation
+- **Per-vault storage:** the index is `<vault>\.muffinindex\index.db`; chat history is
+  `<vault>\.muffindata\messages.json`. Both are self-ignored and skipped by the indexer.
+- **Excludes:** `.muffinignore` (gitignore syntax) plus `.gitignore`, with reconciliation
   that removes deleted or newly ignored files from the index.
 - **UI:** block-rendered Markdown (headings, lists, quotes, code fences, tables), thinking
   indicator, stop generation, copy buttons, anchor sidebar, vault switcher, settings panel.
 - **Command palette and shortcuts:** `Ctrl+P` opens a searchable action list; `Ctrl+B` toggles
   the sidebar; `Ctrl+,` opens settings; `Ctrl+Shift+C` copies the last answer; `Esc` closes the
   palette, settings or a confirmation. Clearing the chat requires confirmation.
-- **Persistence:** chat history in the same database; settings in AppData.
+- **Persistence:** per-vault chat history in `.muffindata`; settings in AppData.
 - **Single instance:** a file lock in AppData.
 - **Second launch focuses the running window** instead of silently exiting.
 
@@ -34,8 +33,8 @@ set CARGO_HOME=D:\cargo
 set RUSTUP_HOME=D:\rust
 
 cargo build --release
-target\release\ragamuffin.exe        # GUI (no console in release)
-target\release\ragamuffin-cli.exe    # terminal commands
+target\release\muffin.exe        # GUI (no console in release)
+target\release\muffin-cli.exe    # terminal commands
 ```
 
 The MSVC build tools (2026) and the Windows SDK (`rc.exe`) are required. `build.rs` embeds the
@@ -46,14 +45,14 @@ a few seconds.
 
 ## Binaries and CLI
 
-`ragamuffin.exe` is the app. `ragamuffin-cli.exe` is the same engine without a window, useful for
+`muffin.exe` is the app. `muffin-cli.exe` is the same engine without a window, useful for
 scripting, diagnostics and re-indexing:
 
 ```bash
-target\release\ragamuffin-cli.exe --selftest     # FTS5 availability
-target\release\ragamuffin-cli.exe --index        # sync the configured vault
-target\release\ragamuffin-cli.exe --stats        # data dir, vault, notes/chunks, file list
-target\release\ragamuffin-cli.exe --ask "How does indexing work?"
+target\release\muffin-cli.exe --selftest     # FTS5 availability
+target\release\muffin-cli.exe --index        # sync the configured vault
+target\release\muffin-cli.exe --stats        # data dir, vault, notes/chunks, file list
+target\release\muffin-cli.exe --ask "How does indexing work?"
 ```
 
 `--ask` runs retrieval and streams the answer to the terminal, so it is usable headless, not just
@@ -79,29 +78,32 @@ for background jobs.
 
 ```
 <vault>\
-  .ragamuffinignore   # seeded on first open; editable
-  .ragamuffin\
-    index.db          # notes index plus this vault's chat history
-    .gitignore        # contains "*", so the folder is invisible to git
+  .muffinignore       # seeded on first open; editable
+  .muffinindex\
+    index.db          # notes index
+    .gitignore        # contains "*"
+  .muffindata\
+    messages.json     # chat history
+    .gitignore        # contains "*"
 ```
 
 The index is a SQLite database (bundled, FTS5). Older AppData indexes from before the move are
 copied into the vault on first run; the originals are kept as a fallback. If a vault is
 read-only, the index falls back to `%LOCALAPPDATA%\Ragamuffin\vaults\<hash>`.
 
-**Cloud-sync caveat:** never let Obsidian Sync, iCloud, OneDrive or Dropbox sync `.ragamuffin`.
-A live SQLite file replicated by a file-sync service can corrupt.
+**Cloud-sync caveat:** never let Obsidian Sync, iCloud, OneDrive or Dropbox sync
+`.muffinindex`/`.muffindata`. A live database replicated by a file-sync service can corrupt.
 
 ## Removing a vault
 
-The `×` in the vault list asks before removing it. The optional checkbox deletes the whole
-`.ragamuffin` folder, including that vault's chat history; leave it unchecked to keep the index
-for a later re-add. **Delete index** in Vault settings also removes the whole `.ragamuffin`
-folder and its chat history; the notes stay, and the active vault cannot be removed.
+The `×` in the vault list asks before removing it. Two independent checkboxes delete the
+`.muffinindex` and/or `.muffindata` folders; leave them off to keep them for a later re-add.
+**Delete index** in Vault settings removes only `.muffinindex`; chat history stays. The notes are
+never deleted, and the active vault cannot be removed.
 
 ## Excluding files
 
-`.ragamuffinignore` in the vault root, using gitignore syntax:
+`.muffinignore` in the vault root, using gitignore syntax:
 
 ```text
 screenplay.css
@@ -109,13 +111,13 @@ screenplay.css
 !theme.css
 ```
 
-The first sync creates it if missing, seeded with `.ragamuffin/` and the common editor/dependency
+The first sync creates it if missing, seeded with `.muffinindex/`, `.muffindata/` and the common editor/dependency
 folders below. An existing file is never overwritten; edit it freely and press **Sync**.
 
-Precedence, as defined by the `ignore` crate: `.ragamuffinignore` > `.ignore` > `.gitignore` >
+Precedence, as defined by the `ignore` crate: `.muffinignore` > `.ignore` > `.gitignore` >
 `.git/info/exclude` > global gitignore. Within a level, deeper files beat shallower ones and the
 last matching line wins, so `!path` can re-include something. If `.gitignore` excludes a whole
-directory, put the re-include in the vault-root `.ragamuffinignore` because the walker never
+directory, put the re-include in the vault-root `.muffinignore` because the walker never
 descends into it.
 
 Always skipped: hidden entries (dot names everywhere, plus the Windows hidden attribute),
@@ -142,7 +144,8 @@ gone or no longer indexed.
 
 `chunks` holds `text` (for display), `search_text` (identifiers split into words for FTS),
 `heading`, `ord`, and a normalized `f32` embedding BLOB. `chunks_fts` is an FTS5 mirror with
-triggers. `notes` tracks path/title/hash/mtime; `messages` stores the chat history.
+triggers. `notes` tracks path/title/hash/mtime. Chat history is separate in
+`.muffindata/messages.json`; it is not chunked, embedded or searched.
 `PRAGMA user_version = 2` guards the FTS migration. Embeddings are 768-dimensional for
 `nomic-embed-text`; queries use a brute-force cosine scan (milliseconds at a few thousand chunks).
 

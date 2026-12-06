@@ -25,13 +25,6 @@ CREATE TABLE IF NOT EXISTS chunks (
 
 CREATE INDEX IF NOT EXISTS idx_chunks_note ON chunks(note_id);
 
-CREATE TABLE IF NOT EXISTS messages (
-    id         INTEGER PRIMARY KEY,
-    role       TEXT NOT NULL,
-    content    TEXT NOT NULL,
-    sources    TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
 "#;
 
 const FTS_SCHEMA: &str = r#"
@@ -274,54 +267,6 @@ impl Store {
         Ok(())
     }
 
-    /// Removes the searchable note index while keeping chat history.
-    pub fn clear_index(&mut self) -> Result<()> {
-        self.conn.execute_batch(
-            "DELETE FROM notes;
-             DELETE FROM chunks;
-             INSERT INTO chunks_fts(chunks_fts) VALUES('rebuild');",
-        )?;
-        let _ = self.conn.execute_batch("VACUUM;");
-        Ok(())
-    }
-
-    pub fn has_messages(&self) -> Result<bool> {
-        let count: i64 =
-            self.conn
-                .query_row("SELECT COUNT(*) FROM messages", [], |row| row.get(0))?;
-        Ok(count > 0)
-    }
-
-    pub fn load_messages(&self) -> Result<Vec<(String, String, String)>> {
-        let mut stmt = self
-            .conn
-            .prepare("SELECT role, content, sources FROM messages ORDER BY id")?;
-        let rows = stmt.query_map([], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, String>(2)?,
-            ))
-        })?;
-        Ok(rows.filter_map(|r| r.ok()).collect())
-    }
-
-    pub fn replace_messages(&mut self, messages: &[(String, String, String)]) -> Result<()> {
-        let tx = self.conn.transaction()?;
-        tx.execute("DELETE FROM messages", [])?;
-        for (role, content, sources) in messages {
-            if content.trim().is_empty() {
-                continue;
-            }
-            tx.execute(
-                "INSERT INTO messages(role, content, sources) VALUES(?1, ?2, ?3)",
-                params![role, content, sources],
-            )?;
-        }
-        tx.commit()?;
-        Ok(())
-    }
-
     /// Every chunk of the given notes, in reading order (used by anchors).
     pub fn hits_for_sources(&self, sources: &[String]) -> Result<Vec<Hit>> {
         let mut out = Vec::new();
@@ -366,25 +311,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn messages_round_trip_and_skip_empty() {
-        let mut store = Store::in_memory().unwrap();
-        store
-            .replace_messages(&[
-                ("user".into(), "How does search work?".into(), String::new()),
-                ("assistant".into(), "It uses FTS5.".into(), "docs/search.md".into()),
-                ("assistant".into(), "   ".into(), String::new()),
-            ])
-            .unwrap();
-        let rows = store.load_messages().unwrap();
-        assert_eq!(rows.len(), 2);
-        assert_eq!(rows[0].0, "user");
-        assert_eq!(rows[1].2, "docs/search.md");
-
-        store.replace_messages(&[]).unwrap();
-        assert!(store.load_messages().unwrap().is_empty());
-    }
-
-    #[test]
     fn fts_query_is_quoted() {
         assert_eq!(
             fts_query("how does search work?"),
@@ -414,27 +340,4 @@ mod tests {
         assert_eq!(store.stats().unwrap(), (0, 0));
     }
 
-    #[test]
-    fn clearing_index_keeps_chat_history() {
-        let mut store = Store::in_memory().unwrap();
-        store
-            .conn
-            .execute(
-                "INSERT INTO notes(path, title, hash, mtime) VALUES('a.md', 'A', 'h', 0)",
-                [],
-            )
-            .unwrap();
-        store
-            .insert_chunk(1, "", 0, "Example note text", "Example note text", &[0.0])
-            .unwrap();
-        store
-            .replace_messages(&[("user".into(), "Keep me".into(), String::new())])
-            .unwrap();
-
-        store.clear_index().unwrap();
-
-        assert_eq!(store.stats().unwrap(), (0, 0));
-        assert!(store.has_messages().unwrap());
-        assert_eq!(store.load_messages().unwrap().len(), 1);
-    }
 }

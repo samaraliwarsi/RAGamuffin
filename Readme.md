@@ -21,9 +21,9 @@ Ollama server.
 - **Markdown vaults and code repositories:** Markdown is split by heading; source files are
   chunked at symbol boundaries with identifier-aware keyword search (`getUserById` matches
   `user`).
-- **Per-vault index:** `<vault>\.ragamuffin\index.db`, ignored by git automatically, so projects
+- **Per-vault index:** `<vault>\.muffinindex\index.db`, ignored by git automatically, so projects
   can never mix. Switch vaults from the sidebar.
-- **Per-vault excludes:** a `.ragamuffinignore` file (gitignore syntax) plus any `.gitignore`
+- **Per-vault excludes:** a `.muffinignore` file (gitignore syntax) plus any `.gitignore`
   files already in the repository.
 - **Native Markdown:** headings, lists, quotes, fenced code blocks and tables, rendered without
   a webview.
@@ -63,7 +63,7 @@ Portable alternative:
 
 ```text
 unzip Ragamuffin-0.1.0-win64.zip
-ragamuffin.exe
+muffin.exe
 ```
 
 macOS: build from source (macOS 11+, Xcode command line tools, Rust, Ollama):
@@ -96,7 +96,7 @@ cd app
 cargo build --release
 ```
 
-That produces `app\target\release\ragamuffin.exe` (GUI) and `ragamuffin-cli.exe` (indexing and
+That produces `app\target\release\muffin.exe` (GUI) and `muffin-cli.exe` (indexing and
 command-line queries).
 
 Or install it with Desktop and Start Menu shortcuts:
@@ -117,14 +117,14 @@ its shortcuts.
 
 **Portable zip:** delete the extracted folder.
 
-Neither removes your data: settings and chat history stay in `%LOCALAPPDATA%\Ragamuffin`, and
-each vault keeps its index in `<vault>\.ragamuffin`. Delete those folders by hand if you want a
-clean slate.
+Neither removes your data: settings stay in `%LOCALAPPDATA%\Ragamuffin`, while each vault keeps
+its index in `<vault>\.muffinindex` and chat history in `<vault>\.muffindata`. Delete those
+folders by hand if you want a clean slate.
 
 ## Usage
 
 1. Start Ollama.
-2. Launch `ragamuffin.exe`.
+2. Launch `muffin.exe`.
 3. Open **Settings**, set the vault or project path, and **Save**.
 4. Press **Sync vault** to build the index.
 5. Ask questions. Toggle anchors in the sidebar to force notes into context.
@@ -135,7 +135,7 @@ asks for confirmation.
 
 ## Excluding files
 
-Create `.ragamuffinignore` in the vault root using gitignore syntax:
+Create `.muffinignore` in the vault root using gitignore syntax:
 
 ```text
 screenplay.css
@@ -143,7 +143,7 @@ screenplay.css
 !theme.css
 ```
 
-`.gitignore` files are respected too. `.ragamuffinignore` takes precedence, so it can exclude
+`.gitignore` files are respected too. `.muffinignore` takes precedence, so it can exclude
 something git tracks (like an Obsidian render stylesheet) or re-include something git ignores.
 Hidden entries (names starting with `.`, plus the Windows hidden attribute) are skipped. Ignored
 or deleted files are removed from the index on the next Sync. See
@@ -152,10 +152,12 @@ or deleted files are removed from the index on the next Sync. See
 ## Where data lives
 
 - Settings and the single-instance lock: `%LOCALAPPDATA%\Ragamuffin`
-- Index for each vault: `<vault>\.ragamuffin\index.db` (SQLite)
+- Index for each vault: `<vault>\.muffinindex\index.db` (SQLite)
+- Chat history: `<vault>\.muffindata\messages.json`
 
 The index is local and not part of the repository. Do not let Obsidian Sync, iCloud, OneDrive or
-Dropbox sync `.ragamuffin`; a live SQLite file replicated by a file-sync service can corrupt.
+Dropbox sync `.muffinindex`/`.muffindata`; a live database replicated by a file-sync service can
+corrupt.
 
 ## Development
 

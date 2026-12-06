@@ -286,10 +286,10 @@ fn refresh_vaults(ui: &AppWindow, s: &settings::Settings) {
     });
 }
 
-fn load_messages(db: &Path) -> Vec<UiMsg> {
-    db::Store::open(db)
+fn load_messages(path: &Path) -> Vec<UiMsg> {
+    std::fs::read_to_string(path)
         .ok()
-        .and_then(|store| store.load_messages().ok())
+        .and_then(|text| serde_json::from_str::<Vec<(String, String, String)>>(&text).ok())
         .unwrap_or_default()
         .into_iter()
         .map(|(role, text, sources)| UiMsg {
@@ -300,13 +300,16 @@ fn load_messages(db: &Path) -> Vec<UiMsg> {
         .collect()
 }
 
-fn save_messages(db: &Path, messages: &[UiMsg]) {
-    if let Ok(mut store) = db::Store::open(db) {
-        let rows: Vec<(String, String, String)> = messages
-            .iter()
-            .map(|m| (m.role.clone(), m.text.clone(), m.sources.clone()))
-            .collect();
-        let _ = store.replace_messages(&rows);
+fn save_messages(path: &Path, messages: &[UiMsg]) {
+    let rows: Vec<(&str, &str, &str)> = messages
+        .iter()
+        .map(|m| (m.role.as_str(), m.text.as_str(), m.sources.as_str()))
+        .collect();
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Ok(text) = serde_json::to_string_pretty(&rows) {
+        let _ = std::fs::write(path, text);
     }
 }
 
@@ -327,7 +330,8 @@ fn load_vault_state(
 
     let db_path = paths::current_db(s);
     paths::migrate_legacy_db(&db_path);
-    *messages.borrow_mut() = load_messages(&db_path);
+    let messages_path = paths::vault_messages_path(&settings::vault_path(s).to_string_lossy());
+    *messages.borrow_mut() = load_messages(&messages_path);
     rebuild(ui, &messages.borrow());
     reload_anchors(ui, anchors, &db_path);
     match db::Store::open(&db_path).and_then(|store| store.stats()) {
@@ -428,7 +432,7 @@ fn open_settings(ui: &AppWindow, s: &settings::Settings, tab: i32) {
 fn clear_chat(ui: &AppWindow, messages: &Rc<RefCell<Vec<UiMsg>>>, s: &settings::Settings) {
     messages.borrow_mut().clear();
     rebuild(ui, &messages.borrow());
-    save_messages(&paths::current_db(s), &[]);
+    save_messages(&paths::vault_messages_path(&settings::vault_path(s).to_string_lossy()), &[]);
 }
 
 fn switch_to_vault(
@@ -673,6 +677,7 @@ fn gui() -> Result<(), slint::PlatformError> {
         if let Some(ui) = weak_remove_request.upgrade() {
             ui.set_remove_vault_name(vault_name(&target).into());
             ui.set_remove_delete_index(false);
+            ui.set_remove_delete_chat(false);
             ui.set_confirm_remove_open(true);
         }
     });
@@ -680,7 +685,7 @@ fn gui() -> Result<(), slint::PlatformError> {
     let settings_remove = settings.clone();
     let pending_remove_confirm = pending_remove.clone();
     let weak_remove = ui.as_weak();
-    ui.on_confirm_remove_vault(move |delete_index| {
+    ui.on_confirm_remove_vault(move |delete_index, delete_chat| {
         let Some(target) = pending_remove_confirm.borrow_mut().take() else {
             return;
         };
@@ -695,8 +700,13 @@ fn gui() -> Result<(), slint::PlatformError> {
                 s.known_vaults.retain(|vault| vault != &target);
                 settings::save(&s);
                 if delete_index {
-                    if let Err(error) = paths::delete_vault_store(&target) {
+                    if let Err(error) = paths::delete_vault_index(&target) {
                         ui.set_status(format!("index delete failed: {error}").into());
+                    }
+                }
+                if delete_chat {
+                    if let Err(error) = paths::delete_vault_chat(&target) {
+                        ui.set_status(format!("chat delete failed: {error}").into());
                     }
                 }
                 Some(s.clone())
@@ -732,7 +742,7 @@ fn gui() -> Result<(), slint::PlatformError> {
             ui.set_status("Set a vault path first".into());
             return;
         }
-        match paths::delete_vault_store(&snapshot.vault_path) {
+        match paths::delete_vault_index(&snapshot.vault_path) {
             Ok(()) => {
                 ui.set_status("Index deleted. Press Sync to rebuild it.".into());
                 anchors_delete.borrow_mut().clear();
@@ -1047,8 +1057,9 @@ fn gui() -> Result<(), slint::PlatformError> {
                     }
                     Ev::Done => {
                         ui.set_is_loading(false);
-                        let db_path = paths::current_db(&settings_timer.borrow());
-                        save_messages(&db_path, &msgs_timer.borrow());
+                        let s = settings_timer.borrow();
+                        let messages_path = paths::vault_messages_path(&s.vault_path);
+                        save_messages(&messages_path, &msgs_timer.borrow());
                     }
                 }
             }

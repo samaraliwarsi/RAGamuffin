@@ -5,9 +5,11 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
 const DEFAULT_VAULT_IGNORE: &str = "\
-# RAGamuffin ignore rules (gitignore syntax).
-# The index lives here; it must never be indexed.
-.ragamuffin/
+# Muffin ignore rules (gitignore syntax).
+# Generated data lives here; it must never be indexed.
+.muffinindex/
+.muffindata/
+.muffinignore
 
 # Common editor and dependency folders.
 .git/
@@ -34,7 +36,7 @@ pub fn data_dir() -> PathBuf {
     if let Some(home) = std::env::var_os("HOME") {
         return PathBuf::from(home).join(".local/share/ragamuffin");
     }
-    PathBuf::from(".ragamuffin")
+    PathBuf::from(".muffindata")
 }
 
 fn vault_tag(vault: &str) -> String {
@@ -44,12 +46,26 @@ fn vault_tag(vault: &str) -> String {
 
 /// The index stored beside the notes.
 pub fn vault_local_db(vault: &str) -> PathBuf {
-    Path::new(vault).join(".ragamuffin").join("index.db")
+    Path::new(vault).join(".muffinindex").join("index.db")
 }
 
-/// Removes the per-vault `.ragamuffin` folder (index and chat history).
-pub fn delete_vault_store(vault: &str) -> std::io::Result<()> {
-    let dir = Path::new(vault).join(".ragamuffin");
+/// The per-vault chat history, kept out of the index.
+pub fn vault_messages_path(vault: &str) -> PathBuf {
+    Path::new(vault).join(".muffindata").join("messages.json")
+}
+
+/// Removes only the searchable index folder.
+pub fn delete_vault_index(vault: &str) -> std::io::Result<()> {
+    let dir = Path::new(vault).join(".muffinindex");
+    if dir.exists() {
+        std::fs::remove_dir_all(dir)?;
+    }
+    Ok(())
+}
+
+/// Removes only the chat-history folder.
+pub fn delete_vault_chat(vault: &str) -> std::io::Result<()> {
+    let dir = Path::new(vault).join(".muffindata");
     if dir.exists() {
         std::fs::remove_dir_all(dir)?;
     }
@@ -63,21 +79,26 @@ fn appdata_db_path_for(vault: &str) -> PathBuf {
         .join("ragamuffin.db")
 }
 
-/// Creates `<vault>/.ragamuffin` plus a `.gitignore` that ignores its own contents, so the
-/// index never lands in git without the user doing anything. Also seeds
-/// `<vault>/.ragamuffinignore` so the first sync already excludes the index folder.
+/// Creates the index and chat folders with self-ignoring `.gitignore` files, and seeds
+/// `<vault>/.muffinignore` so the first sync excludes both.
 fn prepare_vault_store(vault: &Path) -> bool {
-    let dir = vault.join(".ragamuffin");
-    if std::fs::create_dir_all(&dir).is_err() {
+    let index_dir = vault.join(".muffinindex");
+    let data_dir = vault.join(".muffindata");
+    if std::fs::create_dir_all(&index_dir).is_err() || std::fs::create_dir_all(&data_dir).is_err()
+    {
         return false;
     }
-    let ignore = dir.join(".gitignore");
-    if !ignore.exists() {
+    let index_ignore = index_dir.join(".gitignore");
+    if !index_ignore.exists() {
         // A bare star also ignores this file, so the whole folder disappears from git
         // without the user adding anything to their repository's .gitignore.
-        let _ = std::fs::write(&ignore, "*\n");
+        let _ = std::fs::write(&index_ignore, "*\n");
     }
-    let vault_ignore = vault.join(".ragamuffinignore");
+    let data_ignore = data_dir.join(".gitignore");
+    if !data_ignore.exists() {
+        let _ = std::fs::write(&data_ignore, "*\n");
+    }
+    let vault_ignore = vault.join(".muffinignore");
     if !vault_ignore.exists() {
         let _ = std::fs::write(&vault_ignore, DEFAULT_VAULT_IGNORE);
     }
@@ -258,9 +279,10 @@ mod tests {
         std::fs::create_dir_all(&root).unwrap();
 
         assert!(prepare_vault_store(&root));
-        let ignore = root.join(".ragamuffinignore");
+        let ignore = root.join(".muffinignore");
         let seeded = std::fs::read_to_string(&ignore).unwrap();
-        assert!(seeded.contains(".ragamuffin/"));
+        assert!(seeded.contains(".muffinindex/"));
+        assert!(seeded.contains(".muffindata/"));
 
         std::fs::write(&ignore, "custom-rule\n").unwrap();
         assert!(prepare_vault_store(&root));
@@ -270,7 +292,7 @@ mod tests {
     }
 
     #[test]
-    fn deleting_vault_store_removes_only_the_index_folder() {
+    fn deleting_vault_store_removes_only_the_requested_folder() {
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
@@ -278,13 +300,16 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("target")
             .join(format!("ragamuffin-store-test-{stamp}"));
-        std::fs::create_dir_all(root.join(".ragamuffin")).unwrap();
+        std::fs::create_dir_all(root.join(".muffinindex")).unwrap();
+        std::fs::create_dir_all(root.join(".muffindata")).unwrap();
         std::fs::write(root.join("note.md"), "# Keep").unwrap();
-        std::fs::write(root.join(".ragamuffin").join("index.db"), "x").unwrap();
+        std::fs::write(root.join(".muffinindex").join("index.db"), "x").unwrap();
+        std::fs::write(root.join(".muffindata").join("messages.json"), "[]").unwrap();
 
-        delete_vault_store(root.to_str().unwrap()).unwrap();
+        delete_vault_index(root.to_str().unwrap()).unwrap();
 
-        assert!(!root.join(".ragamuffin").exists());
+        assert!(!root.join(".muffinindex").exists());
+        assert!(root.join(".muffindata").join("messages.json").exists());
         assert!(root.join("note.md").exists());
         let _ = std::fs::remove_dir_all(&root);
     }

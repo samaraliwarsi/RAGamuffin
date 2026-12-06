@@ -23,11 +23,11 @@ cargo build --release
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-cp target/release/ragamuffin "$APP/Contents/MacOS/ragamuffin"
-cp target/release/ragamuffin-cli "$APP/Contents/MacOS/ragamuffin-cli"
+cp target/release/muffin "$APP/Contents/MacOS/muffin"
+cp target/release/muffin-cli "$APP/Contents/MacOS/muffin-cli"
 cp ui/icon.icns "$APP/Contents/Resources/icon.icns"
 sed "s/__VERSION__/$VERSION/g" macos/Info.plist > "$APP/Contents/Info.plist"
-chmod +x "$APP/Contents/MacOS/ragamuffin" "$APP/Contents/MacOS/ragamuffin-cli"
+chmod +x "$APP/Contents/MacOS/muffin" "$APP/Contents/MacOS/muffin-cli"
 
 # Ad-hoc signature: enough for local use. Distribution needs Developer ID + notarization.
 if command -v codesign >/dev/null 2>&1; then
