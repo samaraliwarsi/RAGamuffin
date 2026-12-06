@@ -1068,6 +1068,15 @@ fn gui() -> Result<(), slint::PlatformError> {
                     }
                     Ev::Done => {
                         ui.set_is_loading(false);
+                        {
+                            let mut msgs = msgs_timer.borrow_mut();
+                            if let Some(last) = msgs.last_mut() {
+                                if last.role == "assistant" && last.text.trim().is_empty() {
+                                    last.text = "Stopped.".into();
+                                }
+                            }
+                        }
+                        rebuild(&ui, &msgs_timer.borrow());
                         let s = settings_timer.borrow();
                         let messages_path = paths::vault_messages_path(&s.vault_path);
                         save_messages(&messages_path, &msgs_timer.borrow());
