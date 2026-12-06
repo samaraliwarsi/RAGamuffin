@@ -1309,6 +1309,7 @@ fn deep_tools(
              Allowed actions:\n\
              {{\"action\":\"search\",\"query\":\"...\"}}\n\
              {{\"action\":\"read\",\"path\":\"...\"}}\n\
+             {{\"action\":\"outline\",\"path\":\"...\"}}\n\
              {{\"action\":\"grep\",\"pattern\":\"...\"}}\n\
              {{\"action\":\"done\"}}\n\n\
              Question: {question}\n\n\
@@ -1376,6 +1377,32 @@ fn deep_tools(
                 append_evidence(
                     context,
                     &format!("--- Read: {} ---\n{}", doc.path, truncate_chars(&doc.text, 8_000)),
+                    budget,
+                );
+                push_source(sources, &doc.path);
+            }
+            "outline" => {
+                let path = value["path"].as_str().unwrap_or("").trim();
+                let Some(doc) = docs.iter().find(|doc| doc.path == path) else {
+                    break;
+                };
+                let outline: Vec<&str> = doc
+                    .text
+                    .lines()
+                    .filter(|line| line.starts_with("## "))
+                    .take(80)
+                    .collect();
+                append_evidence(
+                    context,
+                    &format!(
+                        "--- Outline: {} ---\n{}",
+                        doc.path,
+                        if outline.is_empty() {
+                            "(no headings or symbols)".to_string()
+                        } else {
+                            outline.join("\n")
+                        }
+                    ),
                     budget,
                 );
                 push_source(sources, &doc.path);

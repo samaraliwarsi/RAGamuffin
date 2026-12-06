@@ -29,8 +29,8 @@ until the digest fits the model context, then answers from the digest.
 
 3. **Deep search / agentic loop**
    - Multi-query retrieval, per-file diversity, and a bounded planner are implemented.
-   - Available tool actions: file list in the planner prompt, `search`, `read`, `grep`.
-   - Next: outline/symbol-aware reads, richer citations, evaluation.
+   - Available tool actions: file list in the planner prompt, `search`, `read`, `outline`, `grep`.
+   - Next: richer citations and model-level evaluation.
 
 4. **Fast-query improvements**
    - Raise candidate depth and top-k modestly.

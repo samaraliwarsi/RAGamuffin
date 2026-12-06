@@ -115,7 +115,7 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
     content hash under `.muffindata/cache/surveys`. The composer exposes per-message
     Quick/Deep/Survey depth; Survey resets to Quick after sending. Answers carry a compact
     coverage summary. Deep expands into several local queries and runs a bounded
-    search/read/grep planner before answering.
+    search/read/outline/grep planner before answering.
 
 ## Common tasks
 
