@@ -25,12 +25,12 @@ until the digest fits the model context, then answers from the digest.
 2. **Coverage panel** — implemented.
    - Quick answers show retrieved chunk/file counts.
    - Survey answers show summarized, cached and omitted file counts.
-   - Source paths remain available in the Sources row.
+   - Answers cite `[source: path]`; coverage reports verified/total citations.
 
 3. **Deep search / agentic loop**
    - Multi-query retrieval, per-file diversity, and a bounded planner are implemented.
    - Available tool actions: file list in the planner prompt, `search`, `read`, `outline`, `grep`.
-   - Next: richer citations and model-level evaluation.
+   - Next: model-level evaluation.
 
 4. **Fast-query improvements**
    - Raise candidate depth and top-k modestly.

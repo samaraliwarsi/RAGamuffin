@@ -50,6 +50,7 @@ enum Ev {
     Chunk(String),
     Sources(String),
     Coverage(String),
+    CitationCheck(String),
     Status(String),
     ReloadSources,
     SyncFinished,
@@ -1143,6 +1144,17 @@ fn gui() -> Result<(), slint::PlatformError> {
                         drop(msgs);
                         rebuild(&ui, &msgs_timer.borrow());
                     }
+                    Ev::CitationCheck(check) => {
+                        let mut msgs = msgs_timer.borrow_mut();
+                        if let Some(last) = msgs.last_mut() {
+                            if !last.coverage.is_empty() {
+                                last.coverage.push_str(" · ");
+                            }
+                            last.coverage.push_str(&check);
+                        }
+                        drop(msgs);
+                        rebuild(&ui, &msgs_timer.borrow());
+                    }
                     Ev::Status(text) => ui.set_status(text.into()),
                     Ev::ReloadSources => {
                         let db_path = paths::current_db(&settings_timer.borrow());
@@ -1223,6 +1235,7 @@ fn run_query(
         let (context, sources, hits) = ragamuffin::retrieve::retrieve(&store, query, 6, anchors)?;
         (context, sources, hits, None)
     };
+    let source_paths = sources.clone();
     tx.send(Ev::Sources(sources.join(", ")))?;
     let mode = deep_meta
         .map(|(queries, tools)| format!("Deep ({queries} query variants · {tools} tool steps)"))
@@ -1239,9 +1252,14 @@ fn run_query(
     let mut messages = history.to_vec();
     messages.push(ollama::ChatMessage {
         role: "user".into(),
-        content: format!("Context from the novel's notes:\n{context}\n\nUser Question: {query}"),
+        content: format!(
+            "Context from the novel's notes:\n{context}\n\n\
+             Cite factual claims with the source path in this exact form: [source: path]. \
+             Only cite files present in the context.\n\nUser Question: {query}"
+        ),
     });
 
+    let mut answer = String::new();
     ollama::chat_stream(
         &settings.model,
         &settings.system_prompt,
@@ -1251,9 +1269,14 @@ fn run_query(
         &settings.keep_alive,
         cancel,
         |chunk| {
+            answer.push_str(chunk);
             tx.send(Ev::Chunk(chunk.to_string())).ok();
         },
-    )
+    )?;
+    if let Some(check) = citation_check(&answer, &source_paths) {
+        tx.send(Ev::CitationCheck(check))?;
+    }
+    Ok(())
 }
 
 fn push_source(sources: &mut Vec<String>, source: &str) {
@@ -1441,6 +1464,29 @@ fn deep_tools(
         steps += 1;
     }
     steps
+}
+
+fn citation_check(answer: &str, sources: &[String]) -> Option<String> {
+    let mut found = 0;
+    let mut verified = 0;
+    let mut rest = answer;
+    while let Some(start) = rest.find("[source:") {
+        let after = &rest[start + "[source:".len()..];
+        let Some(end) = after.find(']') else { break };
+        let cited = after[..end].trim();
+        if !cited.is_empty() {
+            found += 1;
+            if sources.iter().any(|source| source == cited) {
+                verified += 1;
+            }
+        }
+        rest = &after[end + 1..];
+    }
+    if found == 0 {
+        None
+    } else {
+        Some(format!("{verified}/{found} citations verified"))
+    }
 }
 
 fn expand_queries(
@@ -1635,6 +1681,7 @@ fn run_survey(
     }
 
     tx.send(Ev::Status("survey: answering".into()))?;
+    let source_paths: Vec<String> = docs.iter().map(|doc| doc.path.clone()).collect();
     tx.send(Ev::Sources(format!(
         "Survey of {} indexed files",
         docs.len()
@@ -1647,8 +1694,10 @@ fn run_survey(
     )))?;
     let prompt = format!(
         "Whole-vault survey:\n\n{digest}\n\nUser question: {question}\n\n\
-         Answer from the survey. State uncertainty where the survey is incomplete."
+         Answer from the survey. State uncertainty where the survey is incomplete. \
+         Cite factual claims with the source path in this exact form: [source: path]."
     );
+    let mut answer = String::new();
     ollama::chat_stream(
         &settings.model,
         &settings.system_prompt,
@@ -1661,9 +1710,14 @@ fn run_survey(
         &settings.keep_alive,
         cancel,
         |chunk| {
+            answer.push_str(chunk);
             tx.send(Ev::Chunk(chunk.to_string())).ok();
         },
-    )
+    )?;
+    if let Some(check) = citation_check(&answer, &source_paths) {
+        tx.send(Ev::CitationCheck(check))?;
+    }
+    Ok(())
 }
 
 fn rebuild(ui: &AppWindow, messages: &[UiMsg]) {
@@ -1726,5 +1780,26 @@ fn to_message_data(message: &UiMsg) -> MessageData {
         coverage: message.coverage.clone().into(),
         blocks: ModelRc::from(Rc::new(VecModel::from(blocks))),
         text: message.text.clone().into(),
+    }
+}
+
+#[cfg(test)]
+mod citation_tests {
+    use super::citation_check;
+
+    #[test]
+    fn counts_known_and_unknown_sources() {
+        let sources = vec!["notes/a.md".to_string(), "notes/b.md".to_string()];
+        let check = citation_check(
+            "Fact one [source: notes/a.md]. Fact two [source: notes/missing.md].",
+            &sources,
+        )
+        .unwrap();
+        assert_eq!(check, "1/2 citations verified");
+    }
+
+    #[test]
+    fn no_citations_is_silent() {
+        assert!(citation_check("No citations here.", &[]).is_none());
     }
 }

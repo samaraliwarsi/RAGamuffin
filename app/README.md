@@ -29,7 +29,8 @@ embeddings. The earlier Python prototype has been removed; this crate is the pro
   **Quick / Deep / Survey** depth selector; Strict/Creative remains the generation mode. Answers
   show a coverage strip with retrieved/summarized/cached/omitted counts. Deep expands the
   question into several local search queries, fuses the results, caps chunks per file, and can
-  call bounded `search`/`read`/`outline`/`grep` tools.
+  call bounded `search`/`read`/`outline`/`grep` tools. Answers are asked to cite
+  `[source: path]`; coverage reports verified/total citations.
 - **Persistence:** per-vault chat history in `.muffindata`; settings in AppData.
 - **Single instance:** a file lock in AppData.
 - **Second launch focuses the running window** instead of silently exiting.
