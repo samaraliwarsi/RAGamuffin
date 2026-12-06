@@ -224,8 +224,8 @@ It builds for the host architecture; run it separately on Apple Silicon and Inte
 both.
 
 No local Rust toolchain? Push a `v*` tag (or run the **macOS package** workflow manually from
-GitHub Actions) and download the `Ragamuffin-macOS-arm64` or `-x86_64` artifact. The workflow
-runs the same script on GitHub's Mac runners.
+GitHub Actions) and download the `Ragamuffin-macOS-arm64` artifact. The workflow runs the same
+script on GitHub's Apple Silicon runner. Intel Macs need a local Rust build.
 
 The ad-hoc signature is enough to run locally. A downloaded unsigned zip can still be blocked
 by Gatekeeper: right-click → Open, or `xattr -dr com.apple.quarantine RAGamuffin.app`. Proper
