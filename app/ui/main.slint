@@ -828,6 +828,7 @@ export component AppWindow inherits Window {
     in-out property <string> vault-path: "";
     in-out property <string> system-prompt: "";
     in-out property <string> mode: "Strict";
+    in-out property <string> research-depth: "Quick";
     in-out property <string> keep-alive: "5m";
     in-out property <string> num-ctx: "8192";
     in-out property <string> app-version: "";
@@ -1190,6 +1191,19 @@ export component AppWindow inherits Window {
                                 root.current-input = "";
                             }
                         }
+                    }
+
+                    Text {
+                        text: "Depth";
+                        color: Theme.text-muted;
+                        font-size: Theme.font-meta;
+                        vertical-alignment: center;
+                    }
+
+                    AppComboBox {
+                        width: 112px;
+                        model: ["Quick", "Deep", "Survey"];
+                        current-value <=> root.research-depth;
                     }
 
                     AppButton {

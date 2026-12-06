@@ -24,8 +24,9 @@ embeddings. The earlier Python prototype has been removed; this crate is the pro
   palette, settings or a confirmation. Clearing the chat requires confirmation.
 - **Survey mode:** `/survey <question>` summarizes every indexed file in bounded batches,
   reduces the summaries, then answers. Use it for whole-vault questions; normal questions stay
-  on fast top-k retrieval. Summaries are cached in `.muffindata/surveys/`. See
-  [docs/retrieval-roadmap.md](../docs/retrieval-roadmap.md).
+  on fast top-k retrieval. Summaries are cached in `.muffindata/cache/surveys/`. See
+  [docs/retrieval-roadmap.md](../docs/retrieval-roadmap.md). The composer also has a per-message
+  **Quick / Deep / Survey** depth selector; Strict/Creative remains the generation mode.
 - **Persistence:** per-vault chat history in `.muffindata`; settings in AppData.
 - **Single instance:** a file lock in AppData.
 - **Second launch focuses the running window** instead of silently exiting.

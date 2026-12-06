@@ -810,16 +810,39 @@ fn gui() -> Result<(), slint::PlatformError> {
         if text.is_empty() || ui.get_is_loading() {
             return;
         }
-        let (survey, question) = if text == "/survey" {
+        let depth = ui.get_research_depth().to_string();
+        let (mut survey, mut question) = if text == "/survey" {
             (true, String::new())
         } else if let Some(rest) = text.strip_prefix("/survey ") {
             (true, rest.trim().to_string())
         } else {
             (false, text.clone())
         };
+        let mut deep = depth.eq_ignore_ascii_case("Deep");
+        if !survey && text == "/deep" {
+            deep = true;
+            question = text.clone();
+        } else if let Some(rest) = text.strip_prefix("/deep ") {
+            deep = true;
+            question = rest.trim().to_string();
+        } else if text == "/quick" || text.starts_with("/quick ") {
+            deep = false;
+            question = text
+                .strip_prefix("/quick ")
+                .map(str::trim)
+                .unwrap_or("")
+                .to_string();
+        }
+        if !survey && depth.eq_ignore_ascii_case("Survey") {
+            survey = true;
+            question = text.clone();
+        }
         if survey && question.is_empty() {
             ui.set_status("use /survey <question>".into());
             return;
+        }
+        if survey {
+            ui.set_research_depth("Quick".into());
         }
 
         let history: Vec<ollama::ChatMessage> = msgs_send
@@ -873,13 +896,14 @@ fn gui() -> Result<(), slint::PlatformError> {
                 )
             } else {
                 run_query(
-                    &text,
+                    &question,
                     &history,
                     &tx,
                     &snapshot,
                     &db_path,
                     &anchor_list,
                     &cancel_thread,
+                    if deep { 16 } else { 6 },
                 )
             };
             if let Err(error) = result {
@@ -1142,9 +1166,10 @@ fn run_query(
     db_path: &Path,
     anchors: &[String],
     cancel: &AtomicBool,
+    k: usize,
 ) -> anyhow::Result<()> {
     let store = db::Store::open(db_path)?;
-    let (context, sources, _) = retrieve(&store, query, 6, anchors)?;
+    let (context, sources, _) = retrieve(&store, query, k, anchors)?;
     tx.send(Ev::Sources(sources.join(", ")))?;
 
     if cancel.load(Ordering::Relaxed) {

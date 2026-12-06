@@ -18,10 +18,9 @@ until the digest fits the model context, then answers from the digest.
 
 ## Next tasks
 
-1. **Depth selector**
-   - Composer control: Quick / Deep / Survey, per message.
+1. **Depth selector** — implemented: Quick / Deep / Survey, per message.
    - `/survey` remains the keyboard alias.
-   - Keep generation style (Strict/Creative) independent.
+   - Generation style (Strict/Creative) remains independent.
 
 2. **Coverage panel**
    - Show files searched, files summarized/read, and files omitted.
