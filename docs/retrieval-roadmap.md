@@ -28,9 +28,9 @@ until the digest fits the model context, then answers from the digest.
    - Source paths remain available in the Sources row.
 
 3. **Deep search / agentic loop**
-   - Tools: list files, outline, search, read section, grep.
-   - Planner decides when to search again; bounded step count.
-   - Better for code navigation than summarizing every file.
+   - Multi-query retrieval and per-file diversity: implemented.
+   - Next: tools (`list files`, `outline`, `search`, `read section`, `grep`), planner, bounded
+     step count.
 
 4. **Fast-query improvements**
    - Raise candidate depth and top-k modestly.

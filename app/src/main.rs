@@ -922,7 +922,7 @@ fn gui() -> Result<(), slint::PlatformError> {
                     &db_path,
                     &anchor_list,
                     &cancel_thread,
-                    if deep { 16 } else { 6 },
+                    deep,
                 )
             };
             if let Err(error) = result {
@@ -1193,13 +1193,31 @@ fn run_query(
     db_path: &Path,
     anchors: &[String],
     cancel: &AtomicBool,
-    k: usize,
+    deep: bool,
 ) -> anyhow::Result<()> {
     let store = db::Store::open(db_path)?;
-    let (context, sources, hits) = retrieve(&store, query, k, anchors)?;
+    let (context, sources, hits, deep_queries) = if deep {
+        tx.send(Ev::Status("deep: expanding query".into()))?;
+        let queries = expand_queries(query, settings, tx, cancel)?;
+        if cancel.load(Ordering::Relaxed) {
+            return Ok(());
+        }
+        tx.send(Ev::Status(format!(
+            "deep: searching {} query variants",
+            queries.len()
+        )))?;
+        let (context, sources, hits) = retrieve::retrieve_multi(&store, &queries, 16, 4, anchors)?;
+        (context, sources, hits, Some(queries.len()))
+    } else {
+        let (context, sources, hits) = retrieve(&store, query, 6, anchors)?;
+        (context, sources, hits, None)
+    };
     tx.send(Ev::Sources(sources.join(", ")))?;
+    let mode = deep_queries
+        .map(|count| format!("Deep ({count} query variants)"))
+        .unwrap_or_else(|| "Quick".into());
     tx.send(Ev::Coverage(format!(
-        "Retrieved {hits} chunks from {} files",
+        "{mode}: {hits} chunks from {} files",
         sources.len()
     )))?;
 
@@ -1225,6 +1243,52 @@ fn run_query(
             tx.send(Ev::Chunk(chunk.to_string())).ok();
         },
     )
+}
+
+fn expand_queries(
+    query: &str,
+    settings: &settings::Settings,
+    tx: &Sender<Ev>,
+    cancel: &AtomicBool,
+) -> anyhow::Result<Vec<String>> {
+    if cancel.load(Ordering::Relaxed) {
+        return Ok(vec![query.to_string()]);
+    }
+    let prompt = format!(
+        "Rewrite this question as up to four short search queries for a local note/code index. \
+         One query per line, no numbering, no bullet points, no explanation. Keep names and \
+         technical terms exact.\n\nQuestion: {query}"
+    );
+    let response = ollama::chat_complete(
+        &settings.model,
+        "You produce concise search queries. Return only the queries.",
+        &[ollama::ChatMessage {
+            role: "user".into(),
+            content: prompt,
+        }],
+        0.2,
+        2048,
+        &settings.keep_alive,
+    );
+    let _ = tx.send(Ev::Status("deep: retrieved query variants".into()));
+    let mut queries = vec![query.to_string()];
+    if let Ok(response) = response {
+        for line in response.lines() {
+            let line = line
+                .trim()
+                .trim_start_matches(|c: char| c.is_ascii_digit() || c == '.' || c == ')' || c == '-')
+                .trim();
+            if line.len() >= 2
+                && !queries.iter().any(|existing| existing.eq_ignore_ascii_case(line))
+            {
+                queries.push(line.to_string());
+            }
+            if queries.len() >= 5 {
+                break;
+            }
+        }
+    }
+    Ok(queries)
 }
 
 const SURVEY_DOC_CHARS: usize = 12_000;

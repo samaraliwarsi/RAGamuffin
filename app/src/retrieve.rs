@@ -11,6 +11,56 @@ pub fn retrieve(
     k: usize,
     anchors: &[String],
 ) -> Result<(String, Vec<String>, usize)> {
+    let hits = retrieve_hits(store, query, k, anchors)?;
+    Ok(format_hits(&hits))
+}
+
+pub fn retrieve_multi(
+    store: &Store,
+    queries: &[String],
+    total: usize,
+    per_source: usize,
+    anchors: &[String],
+) -> Result<(String, Vec<String>, usize)> {
+    use std::collections::HashMap;
+
+    let mut pool: Vec<crate::db::Hit> = Vec::new();
+    let mut seen: HashSet<i64> = HashSet::new();
+    for query in queries {
+        for hit in retrieve_hits(store, query, total, anchors)? {
+            if seen.insert(hit.id) {
+                pool.push(hit);
+            }
+        }
+    }
+
+    let mut hits: Vec<crate::db::Hit> = Vec::new();
+    let mut per_file: HashMap<String, usize> = HashMap::new();
+    for hit in &pool {
+        let count = per_file.entry(hit.source.clone()).or_default();
+        if *count < per_source && hits.len() < total {
+            *count += 1;
+            hits.push(hit.clone());
+        }
+    }
+    for hit in &pool {
+        if hits.len() >= total {
+            break;
+        }
+        if !hits.iter().any(|existing| existing.id == hit.id) {
+            hits.push(hit.clone());
+        }
+    }
+
+    Ok(format_hits(&hits))
+}
+
+pub fn retrieve_hits(
+    store: &Store,
+    query: &str,
+    k: usize,
+    anchors: &[String],
+) -> Result<Vec<crate::db::Hit>> {
     use std::collections::HashMap;
 
     let mut hits: Vec<crate::db::Hit> = Vec::new();
@@ -53,9 +103,13 @@ pub fn retrieve(
         }
     }
 
+    Ok(hits)
+}
+
+fn format_hits(hits: &[crate::db::Hit]) -> (String, Vec<String>, usize) {
     let mut context = String::new();
     let mut sources: Vec<String> = Vec::new();
-    for hit in &hits {
+    for hit in hits {
         context.push_str(&format!("--- Source: {} ---\n", hit.source));
         if !hit.heading.is_empty() {
             context.push_str(&format!("## {}\n", hit.heading));
@@ -67,5 +121,5 @@ pub fn retrieve(
         }
     }
 
-    Ok((context, sources, hits.len()))
+    (context, sources, hits.len())
 }
