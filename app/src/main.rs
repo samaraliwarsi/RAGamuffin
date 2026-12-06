@@ -310,27 +310,6 @@ fn save_messages(db: &Path, messages: &[UiMsg]) {
     }
 }
 
-/// Clear the searchable note index for a vault. Chat history is kept; the `.ragamuffin`
-/// folder is removed only when there is no history left in it.
-fn clear_vault_index(vault: &str, remove_empty_folder: bool) -> anyhow::Result<()> {
-    let local = paths::vault_local_db(vault);
-    if local.exists() {
-        let mut store = db::Store::open(&local)?;
-        store.clear_index()?;
-        let keep_folder = store.has_messages()?;
-        drop(store);
-        if remove_empty_folder && !keep_folder {
-            std::fs::remove_dir_all(Path::new(vault).join(".ragamuffin"))?;
-        }
-    } else if remove_empty_folder {
-        let dir = Path::new(vault).join(".ragamuffin");
-        if dir.exists() {
-            std::fs::remove_dir_all(dir)?;
-        }
-    }
-    Ok(())
-}
-
 fn load_vault_state(
     ui: &AppWindow,
     messages: &Rc<RefCell<Vec<UiMsg>>>,
@@ -753,11 +732,11 @@ fn gui() -> Result<(), slint::PlatformError> {
             ui.set_status("Set a vault path first".into());
             return;
         }
-        match clear_vault_index(&snapshot.vault_path, true) {
+        match paths::delete_vault_store(&snapshot.vault_path) {
             Ok(()) => {
                 ui.set_status("Index deleted. Press Sync to rebuild it.".into());
-                let db_path = paths::current_db(&snapshot);
-                reload_anchors(&ui, &anchors_delete, &db_path);
+                anchors_delete.borrow_mut().clear();
+                set_anchor_model(&ui, &[]);
             }
             Err(error) => ui.set_status(format!("index delete failed: {error}").into()),
         }

@@ -96,8 +96,8 @@ A live SQLite file replicated by a file-sync service can corrupt.
 
 The `×` in the vault list asks before removing it. The optional checkbox deletes the whole
 `.ragamuffin` folder, including that vault's chat history; leave it unchecked to keep the index
-for a later re-add. **Delete index** in Vault settings clears only the searchable note index and
-keeps chat history. Neither action deletes notes; the active vault cannot be removed.
+for a later re-add. **Delete index** in Vault settings also removes the whole `.ragamuffin`
+folder and its chat history; the notes stay, and the active vault cannot be removed.
 
 ## Excluding files
 
