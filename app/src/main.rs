@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use ragamuffin::{db, indexer, markdown, ollama, paths, retrieve, settings};
+use ragamuffin::{db, indexer, markdown, ollama, paths, settings};
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 use slint::{ComponentHandle, ModelRc, VecModel};
@@ -1206,10 +1206,11 @@ fn run_query(
             "deep: searching {} query variants",
             queries.len()
         )))?;
-        let (context, sources, hits) = retrieve::retrieve_multi(&store, &queries, 16, 4, anchors)?;
+        let (context, sources, hits) =
+            ragamuffin::retrieve::retrieve_multi(&store, &queries, 16, 4, anchors)?;
         (context, sources, hits, Some(queries.len()))
     } else {
-        let (context, sources, hits) = retrieve(&store, query, 6, anchors)?;
+        let (context, sources, hits) = ragamuffin::retrieve::retrieve(&store, query, 6, anchors)?;
         (context, sources, hits, None)
     };
     tx.send(Ev::Sources(sources.join(", ")))?;
