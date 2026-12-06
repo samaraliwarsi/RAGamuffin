@@ -929,11 +929,7 @@ export component AppWindow inherits Window {
                             show-icon: true;
                             icon: @image-url("icons/x.svg");
                             icon-only: true;
-                            clicked => {
-                                root.remove-vault-name = vault.name;
-                                root.remove-delete-index = false;
-                                root.confirm-remove-open = true;
-                            }
+                            clicked => { root.request-remove-vault(vault.path); }
                         }
                     }
                 }
