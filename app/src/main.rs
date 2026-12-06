@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use ragamuffin::{db, indexer, markdown, ollama, paths, retrieve, settings};
+use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::{Cell, RefCell};
@@ -863,7 +864,13 @@ fn gui() -> Result<(), slint::PlatformError> {
         let tx = tx_send.clone();
         thread::spawn(move || {
             let result = if survey {
-                run_survey(&question, &tx, &snapshot, &db_path, &cancel_thread)
+                run_survey(
+                    &question,
+                    &tx,
+                    &snapshot,
+                    &db_path,
+                    &cancel_thread,
+                )
             } else {
                 run_query(
                     &text,
@@ -1191,6 +1198,9 @@ fn run_survey(
         anyhow::bail!("No indexed notes to survey yet. Sync the vault first.");
     }
 
+    let cache_dir =
+        paths::vault_survey_dir(&settings::vault_path(settings).to_string_lossy());
+    let _ = std::fs::create_dir_all(&cache_dir);
     let summary_ctx = settings.num_ctx.clamp(4096, 16_384);
     let mut summaries = Vec::new();
     for (index, doc) in docs.iter().enumerate() {
@@ -1203,25 +1213,40 @@ fn run_survey(
             docs.len(),
             doc.path
         )))?;
-        let body = truncate_chars(&doc.text, SURVEY_DOC_CHARS);
-        let prompt = format!(
-            "Summarize this file for a whole-vault survey. Preserve names, facts, \
-             relationships, unresolved questions, and structural details. Be dense but short.\n\n\
-             File: {}\n\n{}",
-            doc.path, body
-        );
-        let summary = ollama::chat_complete(
-            &settings.model,
-            "You are a precise research summarizer. Do not invent facts.",
-            &[ollama::ChatMessage {
-                role: "user".into(),
-                content: prompt,
-            }],
-            0.2,
-            summary_ctx,
-            &settings.keep_alive,
-        )
-        .unwrap_or_else(|_| truncate_chars(&doc.text, 1_500));
+        let digest = format!("{}\0{}", settings.model, doc.text);
+        let key = format!("{:x}", Sha256::digest(digest.as_bytes()));
+        let cache_path = cache_dir.join(format!("{key}.md"));
+        let summary = if let Ok(cached) = std::fs::read_to_string(&cache_path) {
+            tx.send(Ev::Status(format!(
+                "survey: cached {}/{} — {}",
+                index + 1,
+                docs.len(),
+                doc.path
+            )))?;
+            cached
+        } else {
+            let body = truncate_chars(&doc.text, SURVEY_DOC_CHARS);
+            let prompt = format!(
+                "Summarize this file for a whole-vault survey. Preserve names, facts, \
+                 relationships, unresolved questions, and structural details. Be dense but short.\n\n\
+                 File: {}\n\n{}",
+                doc.path, body
+            );
+            let summary = ollama::chat_complete(
+                &settings.model,
+                "You are a precise research summarizer. Do not invent facts.",
+                &[ollama::ChatMessage {
+                    role: "user".into(),
+                    content: prompt,
+                }],
+                0.2,
+                summary_ctx,
+                &settings.keep_alive,
+            )
+            .unwrap_or_else(|_| truncate_chars(&doc.text, 1_500));
+            let _ = std::fs::write(&cache_path, &summary);
+            summary
+        };
         summaries.push(format!("### {}\n{}", doc.path, summary));
     }
 

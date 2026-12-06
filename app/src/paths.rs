@@ -54,6 +54,10 @@ pub fn vault_messages_path(vault: &str) -> PathBuf {
     Path::new(vault).join(".muffindata").join("messages.json")
 }
 
+pub fn vault_survey_dir(vault: &str) -> PathBuf {
+    Path::new(vault).join(".muffindata").join("surveys")
+}
+
 /// Removes only the searchable index folder.
 pub fn delete_vault_index(vault: &str) -> std::io::Result<()> {
     let dir = Path::new(vault).join(".muffinindex");
