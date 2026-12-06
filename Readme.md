@@ -74,6 +74,9 @@ cd app
 ./install-mac.sh   # copy to ~/Applications and open
 ```
 
+No Rust locally? The **macOS package** GitHub Actions workflow builds the `.app`, `.dmg` and zip
+for Apple Silicon and Intel; download the artifact instead.
+
 If Windows warns about the extracted exe (Mark-of-the-Web), unblock the folder once:
 
 ```powershell

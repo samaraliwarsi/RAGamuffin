@@ -223,6 +223,10 @@ chmod +x package-mac.sh install-mac.sh
 It builds for the host architecture; run it separately on Apple Silicon and Intel if you need
 both.
 
+No local Rust toolchain? Push a `v*` tag (or run the **macOS package** workflow manually from
+GitHub Actions) and download the `Ragamuffin-macOS-arm64` or `-x86_64` artifact. The workflow
+runs the same script on GitHub's Mac runners.
+
 The ad-hoc signature is enough to run locally. A downloaded unsigned zip can still be blocked
 by Gatekeeper: right-click → Open, or `xattr -dr com.apple.quarantine RAGamuffin.app`. Proper
 distribution needs a Developer ID signature and notarization.
