@@ -207,6 +207,28 @@ The portable zip still works; after extracting a downloaded zip, unblock the fil
 The install destination defaults to `D:\Apps\Ragamuffin` when a `D:` drive exists, otherwise
 `%LOCALAPPDATA%\Programs\Ragamuffin`; pass `-Destination` to override.
 
+### macOS
+
+Build on the Mac itself (macOS 11+, Xcode command line tools, Rust, Ollama):
+
+```bash
+cd app
+chmod +x package-mac.sh install-mac.sh
+./package-mac.sh      # dist/RAGamuffin-<version>-macos.zip + .dmg
+./install-mac.sh      # same build, copies to ~/Applications and opens it
+```
+
+`package-mac.sh` builds both binaries, creates `RAGamuffin.app` with `ui/icon.icns` and
+`macos/Info.plist`, signs it ad-hoc, and writes a zip and a DMG with an Applications shortcut.
+It builds for the host architecture; run it separately on Apple Silicon and Intel if you need
+both.
+
+The ad-hoc signature is enough to run locally. A downloaded unsigned zip can still be blocked
+by Gatekeeper: right-click → Open, or `xattr -dr com.apple.quarantine RAGamuffin.app`. Proper
+distribution needs a Developer ID signature and notarization.
+
+Mac data lives in `~/Library/Application Support/Ragamuffin`.
+
 ## Design system
 
 `ui/theme.slint` is the single source of truth for surfaces, text, accent and semantic colors,

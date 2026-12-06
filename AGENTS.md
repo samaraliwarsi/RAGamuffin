@@ -23,6 +23,12 @@ cd app
 .\install.ps1   # build, copy to D:\Apps (or %LOCALAPPDATA%\Programs), shortcuts + icon
 ```
 
+```bash
+cd app
+./package-mac.sh   # macOS .app, zip and dmg in ../dist (run on macOS)
+./install-mac.sh   # build, copy to ~/Applications, open
+```
+
 CLI, for indexing and headless queries:
 
 ```bash
@@ -43,7 +49,8 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
   (hybrid search), `src/ollama.rs` (HTTP), `src/markdown.rs` (chat blocks), `src/paths.rs`
   (state locations, migrations), `src/settings.rs`.
 - `app/ui/` - Slint markup. `main-window` equivalent is `main.slint`; settings overlay is
-  `settings-panel.slint`.
+  `settings-panel.slint`. `ui/icon.icns` and `macos/Info.plist` are the macOS bundle icon and
+  metadata.
 - `app/tests/repo.rs` - repository checks wired into `cargo test`.
 - `.github/workflows/ci.yml` - Windows CI: `cargo test` then release build.
 
@@ -114,10 +121,9 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
   `to_message_data` in `main.rs`.
 - **Add a palette command:** add a row in `palette_commands()`, dispatch its id in the
   `palette-run` handler, and add a matching shortcut if it deserves one.
-- **Change the app icon:** replace `ui/icon.png` and regenerate `ui/icon.ico`; `build.rs` embeds
-  the ICO and version info into both executables with `rc.exe`. The shipped icon is a transparent
-  layered purple muffin with a teal spark on the wrapper, so it needs no tile and stays visible
-  on dark and light title bars.
+- **Change the app icon:** the vector master is `ui/icon-muffin.svg` (used for the in-app window
+  icon). Regenerate `ui/icon.png`/`ui/icon.ico` (Windows, embedded by `build.rs`) and
+  `ui/icon.icns` (macOS bundle) from it, plus the hand-tuned small entries if they change.
 
 ## Testing and data
 

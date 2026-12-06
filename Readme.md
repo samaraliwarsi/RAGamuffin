@@ -4,7 +4,8 @@ A local, privacy-first RAG desktop application for querying notes and code with 
 Built for novelists and worldbuilders first, but it also indexes source repositories for code
 search. Nothing leaves your machine.
 
-The app is a single native Windows binary (Rust + Slint) that talks to a local Ollama server.
+The app is a single native desktop binary (Rust + Slint, Windows or macOS) that talks to a local
+Ollama server.
 
 ## Screenshots
 
@@ -46,7 +47,8 @@ The app is a single native Windows binary (Rust + Slint) that talks to a local O
    ollama pull gemma4:26b
    ```
    Any chat model you have pulled works; pick it in Settings.
-3. Windows 10/11 x64 for the prebuilt binary.
+3. Windows 10/11 x64 for the prebuilt binary, or macOS 11+ with Xcode command line tools to
+   build from source.
 
 ## Install
 
@@ -62,6 +64,14 @@ Portable alternative:
 ```text
 unzip Ragamuffin-0.1.0-win64.zip
 ragamuffin.exe
+```
+
+macOS: build from source (macOS 11+, Xcode command line tools, Rust, Ollama):
+
+```bash
+cd app
+./package-mac.sh   # .app + .dmg in dist/
+./install-mac.sh   # copy to ~/Applications and open
 ```
 
 If Windows warns about the extracted exe (Mark-of-the-Web), unblock the folder once:

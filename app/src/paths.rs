@@ -10,6 +10,10 @@ pub fn data_dir() -> PathBuf {
     if let Some(dir) = std::env::var_os("RAGAMUFFIN_DATA_DIR") {
         return PathBuf::from(dir);
     }
+    #[cfg(target_os = "macos")]
+    if let Some(home) = std::env::var_os("HOME") {
+        return PathBuf::from(home).join("Library/Application Support/Ragamuffin");
+    }
     if let Some(base) = std::env::var_os("LOCALAPPDATA") {
         return PathBuf::from(base).join("Ragamuffin");
     }
