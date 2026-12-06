@@ -28,7 +28,8 @@ embeddings. The earlier Python prototype has been removed; this crate is the pro
   [docs/retrieval-roadmap.md](../docs/retrieval-roadmap.md). The composer also has a per-message
   **Quick / Deep / Survey** depth selector; Strict/Creative remains the generation mode. Answers
   show a coverage strip with retrieved/summarized/cached/omitted counts. Deep expands the
-  question into several local search queries, fuses the results, and caps chunks per file.
+  question into several local search queries, fuses the results, caps chunks per file, and can
+  call bounded `search`/`read`/`grep` tools.
 - **Persistence:** per-vault chat history in `.muffindata`; settings in AppData.
 - **Single instance:** a file lock in AppData.
 - **Second launch focuses the running window** instead of silently exiting.

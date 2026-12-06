@@ -1196,7 +1196,7 @@ fn run_query(
     deep: bool,
 ) -> anyhow::Result<()> {
     let store = db::Store::open(db_path)?;
-    let (context, sources, hits, deep_queries) = if deep {
+    let (context, sources, hits, deep_meta) = if deep {
         tx.send(Ev::Status("deep: expanding query".into()))?;
         let queries = expand_queries(query, settings, tx, cancel)?;
         if cancel.load(Ordering::Relaxed) {
@@ -1206,16 +1206,26 @@ fn run_query(
             "deep: searching {} query variants",
             queries.len()
         )))?;
-        let (context, sources, hits) =
+        let (mut context, mut sources, hits) =
             ragamuffin::retrieve::retrieve_multi(&store, &queries, 16, 4, anchors)?;
-        (context, sources, hits, Some(queries.len()))
+        let tool_steps = deep_tools(
+            &store,
+            query,
+            &mut context,
+            &mut sources,
+            settings,
+            anchors,
+            tx,
+            cancel,
+        );
+        (context, sources, hits, Some((queries.len(), tool_steps)))
     } else {
         let (context, sources, hits) = ragamuffin::retrieve::retrieve(&store, query, 6, anchors)?;
         (context, sources, hits, None)
     };
     tx.send(Ev::Sources(sources.join(", ")))?;
-    let mode = deep_queries
-        .map(|count| format!("Deep ({count} query variants)"))
+    let mode = deep_meta
+        .map(|(queries, tools)| format!("Deep ({queries} query variants · {tools} tool steps)"))
         .unwrap_or_else(|| "Quick".into());
     tx.send(Ev::Coverage(format!(
         "{mode}: {hits} chunks from {} files",
@@ -1244,6 +1254,166 @@ fn run_query(
             tx.send(Ev::Chunk(chunk.to_string())).ok();
         },
     )
+}
+
+fn push_source(sources: &mut Vec<String>, source: &str) {
+    if !sources.iter().any(|existing| existing == source) {
+        sources.push(source.to_string());
+    }
+}
+
+fn append_evidence(context: &mut String, block: &str, budget: usize) {
+    let used = context.chars().count();
+    if used >= budget {
+        return;
+    }
+    let remaining = budget - used;
+    context.push_str(&truncate_chars(block, remaining));
+    context.push_str("\n\n");
+}
+
+fn deep_tools(
+    store: &db::Store,
+    question: &str,
+    context: &mut String,
+    sources: &mut Vec<String>,
+    settings: &settings::Settings,
+    anchors: &[String],
+    tx: &Sender<Ev>,
+    cancel: &AtomicBool,
+) -> usize {
+    let docs = store.documents().unwrap_or_default();
+    if docs.is_empty() {
+        return 0;
+    }
+    let budget = ((settings.num_ctx as usize) * 3).max(12_000);
+    let file_list = truncate_chars(
+        &docs
+            .iter()
+            .take(150)
+            .map(|doc| doc.path.as_str())
+            .collect::<Vec<_>>()
+            .join("\n"),
+        6_000,
+    );
+    let mut steps = 0;
+    let mut used_actions: Vec<String> = Vec::new();
+    for step in 0..3 {
+        if cancel.load(Ordering::Relaxed) {
+            break;
+        }
+        let _ = tx.send(Ev::Status(format!("deep: planning tool step {}", step + 1)));
+        let prompt = format!(
+            "You are a retrieval planner for a local notes/code vault. Choose at most one \
+             action that would improve the answer. Return ONLY JSON, no markdown fence.\n\n\
+             Allowed actions:\n\
+             {{\"action\":\"search\",\"query\":\"...\"}}\n\
+             {{\"action\":\"read\",\"path\":\"...\"}}\n\
+             {{\"action\":\"grep\",\"pattern\":\"...\"}}\n\
+             {{\"action\":\"done\"}}\n\n\
+             Question: {question}\n\n\
+             Available files:\n{file_list}\n\n\
+             Sources already used: {}\n\n\
+             Evidence so far:\n{}",
+            sources.join(", "),
+            truncate_chars(context, 5_000)
+        );
+        let response = ollama::chat_complete(
+            &settings.model,
+            "Return only one JSON object describing the next retrieval action.",
+            &[ollama::ChatMessage {
+                role: "user".into(),
+                content: prompt,
+            }],
+            0.1,
+            4096,
+            &settings.keep_alive,
+        );
+        let Ok(response) = response else {
+            break;
+        };
+        let Some(start) = response.find('{') else { break };
+        let Some(end) = response.rfind('}') else { break };
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(&response[start..=end]) else {
+            break;
+        };
+        let action = value["action"].as_str().unwrap_or("done");
+        if action == "done" {
+            break;
+        }
+        let action_key = format!("{action}:{value}");
+        if used_actions.iter().any(|used| used == &action_key) {
+            break;
+        }
+        used_actions.push(action_key);
+        match action {
+            "search" => {
+                let query = value["query"].as_str().unwrap_or("").trim();
+                if query.is_empty() {
+                    break;
+                }
+                match ragamuffin::retrieve::retrieve_multi(
+                    store,
+                    &[query.to_string()],
+                    6,
+                    2,
+                    anchors,
+                ) {
+                    Ok((found, found_sources, _)) => {
+                        append_evidence(context, &found, budget);
+                        for source in found_sources {
+                            push_source(sources, &source);
+                        }
+                    }
+                    Err(_) => break,
+                }
+            }
+            "read" => {
+                let path = value["path"].as_str().unwrap_or("").trim();
+                let Some(doc) = docs.iter().find(|doc| doc.path == path) else {
+                    break;
+                };
+                append_evidence(
+                    context,
+                    &format!("--- Read: {} ---\n{}", doc.path, truncate_chars(&doc.text, 8_000)),
+                    budget,
+                );
+                push_source(sources, &doc.path);
+            }
+            "grep" => {
+                let pattern = value["pattern"].as_str().unwrap_or("").trim();
+                if pattern.len() < 2 {
+                    break;
+                }
+                let needle = pattern.to_lowercase();
+                let mut matches = Vec::new();
+                for doc in &docs {
+                    for line in doc.text.lines() {
+                        if line.to_lowercase().contains(&needle) {
+                            matches.push(format!("{}: {}", doc.path, line.trim()));
+                            if matches.len() >= 30 {
+                                break;
+                            }
+                        }
+                    }
+                    if matches.len() >= 30 {
+                        break;
+                    }
+                }
+                if matches.is_empty() {
+                    break;
+                }
+                append_evidence(
+                    context,
+                    &format!("--- Grep: {pattern} ---\n{}", matches.join("\n")),
+                    budget,
+                );
+            }
+            _ => break,
+        }
+        steps += 1;
+    }
+    steps
 }
 
 fn expand_queries(

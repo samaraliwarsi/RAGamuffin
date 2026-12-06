@@ -28,9 +28,9 @@ until the digest fits the model context, then answers from the digest.
    - Source paths remain available in the Sources row.
 
 3. **Deep search / agentic loop**
-   - Multi-query retrieval and per-file diversity: implemented.
-   - Next: tools (`list files`, `outline`, `search`, `read section`, `grep`), planner, bounded
-     step count.
+   - Multi-query retrieval, per-file diversity, and a bounded planner are implemented.
+   - Available tool actions: file list in the planner prompt, `search`, `read`, `grep`.
+   - Next: outline/symbol-aware reads, richer citations, evaluation.
 
 4. **Fast-query improvements**
    - Raise candidate depth and top-k modestly.
