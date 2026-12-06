@@ -4,6 +4,20 @@ use crate::settings::Settings;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
+const DEFAULT_VAULT_IGNORE: &str = "\
+# RAGamuffin ignore rules (gitignore syntax).
+# The index lives here; it must never be indexed.
+.ragamuffin/
+
+# Common editor and dependency folders.
+.git/
+.obsidian/
+node_modules/
+target/
+dist/
+build/
+";
+
 /// `%LOCALAPPDATA%\Ragamuffin`, or the XDG equivalent. `RAGAMUFFIN_DATA_DIR`
 /// overrides it (useful for tests and portable runs).
 pub fn data_dir() -> PathBuf {
@@ -41,7 +55,8 @@ fn appdata_db_path_for(vault: &str) -> PathBuf {
 }
 
 /// Creates `<vault>/.ragamuffin` plus a `.gitignore` that ignores its own contents, so the
-/// index never lands in git without the user doing anything.
+/// index never lands in git without the user doing anything. Also seeds
+/// `<vault>/.ragamuffinignore` so the first sync already excludes the index folder.
 fn prepare_vault_store(vault: &Path) -> bool {
     let dir = vault.join(".ragamuffin");
     if std::fs::create_dir_all(&dir).is_err() {
@@ -52,6 +67,10 @@ fn prepare_vault_store(vault: &Path) -> bool {
         // A bare star also ignores this file, so the whole folder disappears from git
         // without the user adding anything to their repository's .gitignore.
         let _ = std::fs::write(&ignore, "*\n");
+    }
+    let vault_ignore = vault.join(".ragamuffinignore");
+    if !vault_ignore.exists() {
+        let _ = std::fs::write(&vault_ignore, DEFAULT_VAULT_IGNORE);
     }
     true
 }
@@ -214,4 +233,32 @@ mod tests {
         assert_ne!(db_path_for(r"D:\Vaults\Alpha"), db_path_for(r"D:\Vaults\Beta"));
         assert_eq!(db_path_for(r"D:\Vaults\Alpha"), db_path_for(r"D:\Vaults\Alpha"));
     }
+
+    #[test]
+    fn first_vault_prepare_seeds_ignore_file_without_overwriting() {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("target")
+            .join(format!(
+                "ragamuffin-ignore-test-{}-{stamp}",
+                std::process::id()
+            ));
+        std::fs::create_dir_all(&root).unwrap();
+
+        assert!(prepare_vault_store(&root));
+        let ignore = root.join(".ragamuffinignore");
+        let seeded = std::fs::read_to_string(&ignore).unwrap();
+        assert!(seeded.contains(".ragamuffin/"));
+
+        std::fs::write(&ignore, "custom-rule\n").unwrap();
+        assert!(prepare_vault_store(&root));
+        assert_eq!(std::fs::read_to_string(&ignore).unwrap(), "custom-rule\n");
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }
+
+// TEMP DEBUG

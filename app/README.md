@@ -100,6 +100,9 @@ screenplay.css
 !theme.css
 ```
 
+The first sync creates it if missing, seeded with `.ragamuffin/` and the common editor/dependency
+folders below. An existing file is never overwritten; edit it freely and press **Sync**.
+
 Precedence, as defined by the `ignore` crate: `.ragamuffinignore` > `.ignore` > `.gitignore` >
 `.git/info/exclude` > global gitignore. Within a level, deeper files beat shallower ones and the
 last matching line wins, so `!path` can re-include something. If `.gitignore` excludes a whole
