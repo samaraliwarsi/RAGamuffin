@@ -3,12 +3,6 @@ name: Release
 on:
   release:
     types: [published]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: "Existing release tag to build and attach assets to"
-        required: true
-        default: "v0.9.20"
 
 permissions:
   contents: write
@@ -21,19 +15,18 @@ jobs:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.release.tag_name || github.event.inputs.tag }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app
+      - name: Test
+        run: cargo test --quiet
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
       - name: Package zip and setup
         run: .\package.ps1
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.release.tag_name || github.event.inputs.tag }}
           files: |
             dist/Ragamuffin-*-win64.zip
             dist/Ragamuffin-*-setup.exe
@@ -45,19 +38,18 @@ jobs:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.release.tag_name || github.event.inputs.tag }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app
+      - name: Test
+        run: cargo test --quiet
       - name: Package app, zip and dmg
         run: |
           chmod +x package-mac.sh
           ./package-mac.sh
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.release.tag_name || github.event.inputs.tag }}
           files: |
             dist/Ragamuffin-*-macos.zip
             dist/Ragamuffin-*-macos.dmg

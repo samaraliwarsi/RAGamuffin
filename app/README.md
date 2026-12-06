@@ -275,8 +275,8 @@ combo and selection check use the same assets.
 ## Branching and releasing
 
 Development happens on a temporary `dev` branch, merged into `main` when ready; delete `dev`
-after the merge and recreate it for the next change. CI runs on `main` pushes and pull requests
-targeting `main`; it only tests and builds, it does not package.
+after the merge and recreate it for the next change. Normal pushes and PRs run no Actions;
+build and test locally.
 
 To publish:
 
@@ -286,13 +286,10 @@ To publish:
    - Windows: portable zip + Inno setup
    - macOS: Apple Silicon `.app` zip + DMG
 
-Tests run in CI on `main` and PRs, not again in Release; the release workflow only builds/packages.
-Tags alone do not build anything. Intel Macs build locally with `package-mac.sh`. Publishing a
-release is the only step that produces binaries for users.
+The Release workflow tests first and only then builds/packages, so a broken test cannot publish
+assets. Tags alone do not build anything. Intel Macs build locally with `package-mac.sh`.
+Publishing a release is the only step that produces binaries for users.
 
-If a release was published before this workflow existed on its tag, run **Actions → Release →
-Run workflow** with that tag; it builds the same assets and attaches them to the existing release.
-The input defaults to the most recent tag (`v0.9.20`); change it for older releases.
 
 ## Tests and CI
 
@@ -302,7 +299,7 @@ cargo test
 
 Runs unit tests for chunking, symbol detection, search-text expansion, message storage and note
 deletion, plus integration checks that documentation has no empty code blocks and that no
-private data is tracked by git. CI (`.github/workflows/ci.yml`) runs the same on Windows.
+private data is tracked by git. The Release workflow runs the same suite on Windows and macOS.
 
 ## Known limitations
 

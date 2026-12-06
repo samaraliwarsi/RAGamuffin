@@ -52,9 +52,8 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
   `settings-panel.slint`. `ui/icon.icns` and `macos/Info.plist` are the macOS bundle icon and
   metadata.
 - `app/tests/repo.rs` - repository checks wired into `cargo test`.
-- `.github/workflows/ci.yml` - Windows tests/build on `main` pushes and PRs targeting `main`.
-- `.github/workflows/release.yml` - on GitHub Release published: Windows setup/zip and Apple
-  Silicon macOS zip/DMG, attached to the release.
+- `.github/workflows/release.yml` - on GitHub Release published: tests, then Windows setup/zip
+  and Apple Silicon macOS zip/DMG, attached to the release.
 
 ## Invariants
 
@@ -130,7 +129,8 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
 ## Testing and data
 
 `cargo test` must stay green; it includes repository checks (no empty documentation code blocks,
-no private data tracked by git). CI runs on Windows.
+no private data tracked by git). Normal pushes run no Actions; the Release workflow runs the
+suite on Windows and macOS.
 
 Never use a real vault for automated tests. Use `RAGAMUFFIN_DATA_DIR` and a temporary folder.
 Do not commit anything inside the user's vault repositories; `.ragamuffin` is theirs and
