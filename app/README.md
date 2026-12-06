@@ -289,6 +289,9 @@ To publish:
 Tags alone do not build anything. Intel Macs build locally with `package-mac.sh`. Publishing a
 release is the only step that produces binaries for users.
 
+If a release was published before this workflow existed on its tag, run **Actions → Release →
+Run workflow** with that tag; it builds the same assets and attaches them to the existing release.
+
 ## Tests and CI
 
 ```bash
