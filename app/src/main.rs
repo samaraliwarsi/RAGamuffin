@@ -310,6 +310,27 @@ fn save_messages(db: &Path, messages: &[UiMsg]) {
     }
 }
 
+/// Clear the searchable note index for a vault. Chat history is kept; the `.ragamuffin`
+/// folder is removed only when there is no history left in it.
+fn clear_vault_index(vault: &str, remove_empty_folder: bool) -> anyhow::Result<()> {
+    let local = paths::vault_local_db(vault);
+    if local.exists() {
+        let mut store = db::Store::open(&local)?;
+        store.clear_index()?;
+        let keep_folder = store.has_messages()?;
+        drop(store);
+        if remove_empty_folder && !keep_folder {
+            std::fs::remove_dir_all(Path::new(vault).join(".ragamuffin"))?;
+        }
+    } else if remove_empty_folder {
+        let dir = Path::new(vault).join(".ragamuffin");
+        if dir.exists() {
+            std::fs::remove_dir_all(dir)?;
+        }
+    }
+    Ok(())
+}
+
 fn load_vault_state(
     ui: &AppWindow,
     messages: &Rc<RefCell<Vec<UiMsg>>>,
@@ -663,11 +684,30 @@ fn gui() -> Result<(), slint::PlatformError> {
         }
     });
 
-    // Remove a vault from the switcher (never the active one).
-    let settings_remove = settings.clone();
-    let weak_remove = ui.as_weak();
-    ui.on_remove_vault(move |path| {
+    // Remove a vault from the switcher (never the active one), optionally with its index.
+    let pending_remove: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
+    let pending_remove_request = pending_remove.clone();
+    let weak_remove_request = ui.as_weak();
+    ui.on_request_remove_vault(move |path| {
         let target = path.to_string();
+        *pending_remove_request.borrow_mut() = Some(target.clone());
+        if let Some(ui) = weak_remove_request.upgrade() {
+            ui.set_remove_vault_name(vault_name(&target).into());
+            ui.set_remove_delete_index(false);
+            ui.set_confirm_remove_open(true);
+        }
+    });
+
+    let settings_remove = settings.clone();
+    let pending_remove_confirm = pending_remove.clone();
+    let weak_remove = ui.as_weak();
+    ui.on_confirm_remove_vault(move |delete_index| {
+        let Some(target) = pending_remove_confirm.borrow_mut().take() else {
+            return;
+        };
+        let Some(ui) = weak_remove.upgrade() else {
+            return;
+        };
         let updated = {
             let mut s = settings_remove.borrow_mut();
             if s.vault_path == target {
@@ -675,11 +715,51 @@ fn gui() -> Result<(), slint::PlatformError> {
             } else {
                 s.known_vaults.retain(|vault| vault != &target);
                 settings::save(&s);
+                if delete_index {
+                    if let Err(error) = clear_vault_index(&target, true) {
+                        ui.set_status(format!("index delete failed: {error}").into());
+                    }
+                }
                 Some(s.clone())
             }
         };
-        if let (Some(ui), Some(s)) = (weak_remove.upgrade(), updated) {
+        if let Some(s) = updated {
             refresh_vaults(&ui, &s);
+        }
+    });
+
+    let weak_delete = ui.as_weak();
+    let settings_delete = settings.clone();
+    ui.on_request_delete_index(move || {
+        if let Some(ui) = weak_delete.upgrade() {
+            ui.set_delete_index_name(vault_name(&settings_delete.borrow().vault_path).into());
+            ui.set_confirm_delete_index_open(true);
+        }
+    });
+
+    let weak_delete_confirm = ui.as_weak();
+    let settings_delete_confirm = settings.clone();
+    let anchors_delete = anchors.clone();
+    ui.on_confirm_delete_index(move || {
+        let Some(ui) = weak_delete_confirm.upgrade() else {
+            return;
+        };
+        if ui.get_is_loading() || ui.get_is_syncing() {
+            ui.set_status("Wait for the current operation before deleting the index".into());
+            return;
+        }
+        let snapshot = settings_delete_confirm.borrow().clone();
+        if snapshot.vault_path.trim().is_empty() {
+            ui.set_status("Set a vault path first".into());
+            return;
+        }
+        match clear_vault_index(&snapshot.vault_path, true) {
+            Ok(()) => {
+                ui.set_status("Index deleted. Press Sync to rebuild it.".into());
+                let db_path = paths::current_db(&snapshot);
+                reload_anchors(&ui, &anchors_delete, &db_path);
+            }
+            Err(error) => ui.set_status(format!("index delete failed: {error}").into()),
         }
     });
 

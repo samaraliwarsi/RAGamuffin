@@ -544,6 +544,181 @@ component ClearConfirm inherits Rectangle {
     }
 }
 
+component VaultRemoveConfirm inherits Rectangle {
+    callback confirm();
+    callback cancel();
+
+    in-out property <bool> delete-index: false;
+    in property <string> vault-name: "";
+
+    width: 100%;
+    height: 100%;
+    background: Theme.scrim;
+
+    TouchArea {
+        clicked => { root.cancel(); }
+    }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 470px;
+        height: 245px;
+        background: Theme.chrome;
+        border-radius: Theme.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+
+        VerticalLayout {
+            padding: 18px;
+            spacing: Theme.space-3;
+
+            Text {
+                text: "Remove vault?";
+                color: Theme.text-strong;
+                font-size: Theme.font-chat-h3;
+                font-weight: Theme.weight-bold;
+            }
+
+            Text {
+                text: "RAGamuffin will forget \"" + root.vault-name + "\". Your notes are never deleted.";
+                color: Theme.text-secondary;
+                font-size: Theme.font-body-small;
+                wrap: word-wrap;
+            }
+
+            Rectangle {
+                height: 24px;
+                background: transparent;
+
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    cross-axis-alignment: center;
+
+                    Rectangle {
+                        width: 16px;
+                        height: 16px;
+                        border-radius: 4px;
+                        border-width: 1px;
+                        border-color: root.delete-index ? Theme.accent-fill : Theme.border-strong;
+                        background: root.delete-index ? Theme.accent-fill : transparent;
+
+                        if (root.delete-index) : Image {
+                            source: @image-url("icons/check.svg");
+                            width: 10px;
+                            height: 10px;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            colorize: Theme.text-strong;
+                        }
+                    }
+
+                    Text {
+                        text: "Also delete its index (chat history is kept)";
+                        color: Theme.text;
+                        font-size: Theme.font-body-small;
+                        vertical-alignment: center;
+                    }
+
+                    Rectangle { horizontal-stretch: 1; }
+                }
+
+                TouchArea {
+                    clicked => { root.delete-index = !root.delete-index; }
+                }
+            }
+
+            Rectangle { vertical-stretch: 1; }
+
+            HorizontalLayout {
+                spacing: Theme.space-2;
+
+                Rectangle { horizontal-stretch: 1; }
+
+                AppButton {
+                    text: "Cancel";
+                    width: 90px;
+                    clicked => { root.cancel(); }
+                }
+
+                AppButton {
+                    text: "Remove";
+                    variant: "danger";
+                    width: 110px;
+                    clicked => { root.confirm(); }
+                }
+            }
+        }
+    }
+}
+
+component DeleteIndexConfirm inherits Rectangle {
+    callback confirm();
+    callback cancel();
+
+    in property <string> vault-name: "";
+
+    width: 100%;
+    height: 100%;
+    background: Theme.scrim;
+
+    TouchArea {
+        clicked => { root.cancel(); }
+    }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 440px;
+        height: 205px;
+        background: Theme.chrome;
+        border-radius: Theme.radius-xl;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+
+        VerticalLayout {
+            padding: 18px;
+            spacing: Theme.space-3;
+
+            Text {
+                text: "Delete index?";
+                color: Theme.text-strong;
+                font-size: Theme.font-chat-h3;
+                font-weight: Theme.weight-bold;
+            }
+
+            Text {
+                text: "This removes the searchable index for \"" + root.vault-name + "\". Your notes and chat history stay. Sync will rebuild it.";
+                color: Theme.text-secondary;
+                font-size: Theme.font-body-small;
+                wrap: word-wrap;
+                vertical-stretch: 1;
+            }
+
+            HorizontalLayout {
+                spacing: Theme.space-2;
+
+                Rectangle { horizontal-stretch: 1; }
+
+                AppButton {
+                    text: "Cancel";
+                    width: 90px;
+                    clicked => { root.cancel(); }
+                }
+
+                AppButton {
+                    text: "Delete index";
+                    variant: "danger";
+                    width: 130px;
+                    show-icon: true;
+                    icon: @image-url("icons/trash.svg");
+                    clicked => { root.confirm(); }
+                }
+            }
+        }
+    }
+}
+
 export component AppWindow inherits Window {
     title: "RAGamuffin";
     default-font-family: "Allo";
@@ -567,6 +742,11 @@ export component AppWindow inherits Window {
     in-out property <int> palette-selected: 0;
     in-out property <[CommandItem]> commands: [];
     in-out property <bool> confirm-clear-open: false;
+    in-out property <bool> confirm-remove-open: false;
+    in-out property <string> remove-vault-name: "";
+    in-out property <bool> remove-delete-index: false;
+    in-out property <bool> confirm-delete-index-open: false;
+    in-out property <string> delete-index-name: "";
 
     // Static list: replacing a ComboBox model after startup resets its selection
     // (slint-ui/slint#11970), so this is populated here rather than from Rust.
@@ -598,7 +778,10 @@ export component AppWindow inherits Window {
     callback theme-selected(string);
     callback toggle-anchor(string);
     callback switch-vault(string);
-    callback remove-vault(string);
+    callback request-remove-vault(string);
+    callback confirm-remove-vault(bool);
+    callback request-delete-index();
+    callback confirm-delete-index();
     callback copy-text(string);
     callback palette-requested();
     callback palette-query-changed(string);
@@ -637,6 +820,8 @@ export component AppWindow inherits Window {
         key-pressed(event) => {
             if (event.text == Key.Escape) {
                 if (root.confirm-clear-open) { root.confirm-clear-open = false; return accept; }
+                if (root.confirm-remove-open) { root.confirm-remove-open = false; return accept; }
+                if (root.confirm-delete-index-open) { root.confirm-delete-index-open = false; return accept; }
                 if (root.palette-open) { root.palette-close(); return accept; }
                 if (root.settings-open) { root.settings-open = false; return accept; }
                 return reject;
@@ -744,7 +929,11 @@ export component AppWindow inherits Window {
                             show-icon: true;
                             icon: @image-url("icons/x.svg");
                             icon-only: true;
-                            clicked => { root.remove-vault(vault.path); }
+                            clicked => {
+                                root.remove-vault-name = vault.name;
+                                root.remove-delete-index = false;
+                                root.confirm-remove-open = true;
+                            }
                         }
                     }
                 }
@@ -976,6 +1165,9 @@ export component AppWindow inherits Window {
         reset-vault-clicked => {
             root.reset-vault-settings();
         }
+        delete-index-clicked => {
+            root.request-delete-index();
+        }
         theme-selected(mode) => {
             root.theme-selected(mode);
         }
@@ -996,6 +1188,27 @@ export component AppWindow inherits Window {
         visible: root.confirm-clear-open;
         confirm => { root.confirm-clear(); }
         cancel => { root.confirm-clear-open = false; }
+    }
+
+    VaultRemoveConfirm {
+        visible: root.confirm-remove-open;
+        vault-name: root.remove-vault-name;
+        delete-index <=> root.remove-delete-index;
+        confirm => {
+            root.confirm-remove-vault(root.remove-delete-index);
+            root.confirm-remove-open = false;
+        }
+        cancel => { root.confirm-remove-open = false; }
+    }
+
+    DeleteIndexConfirm {
+        visible: root.confirm-delete-index-open;
+        vault-name: root.delete-index-name;
+        confirm => {
+            root.confirm-delete-index();
+            root.confirm-delete-index-open = false;
+        }
+        cancel => { root.confirm-delete-index-open = false; }
     }
     }
 }

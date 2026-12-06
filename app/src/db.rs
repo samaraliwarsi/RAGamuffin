@@ -274,6 +274,24 @@ impl Store {
         Ok(())
     }
 
+    /// Removes the searchable note index while keeping chat history.
+    pub fn clear_index(&mut self) -> Result<()> {
+        self.conn.execute_batch(
+            "DELETE FROM notes;
+             DELETE FROM chunks;
+             INSERT INTO chunks_fts(chunks_fts) VALUES('rebuild');",
+        )?;
+        let _ = self.conn.execute_batch("VACUUM;");
+        Ok(())
+    }
+
+    pub fn has_messages(&self) -> Result<bool> {
+        let count: i64 =
+            self.conn
+                .query_row("SELECT COUNT(*) FROM messages", [], |row| row.get(0))?;
+        Ok(count > 0)
+    }
+
     pub fn load_messages(&self) -> Result<Vec<(String, String, String)>> {
         let mut stmt = self
             .conn
@@ -394,5 +412,29 @@ mod tests {
             .unwrap();
         store.delete_note(1).unwrap();
         assert_eq!(store.stats().unwrap(), (0, 0));
+    }
+
+    #[test]
+    fn clearing_index_keeps_chat_history() {
+        let mut store = Store::in_memory().unwrap();
+        store
+            .conn
+            .execute(
+                "INSERT INTO notes(path, title, hash, mtime) VALUES('a.md', 'A', 'h', 0)",
+                [],
+            )
+            .unwrap();
+        store
+            .insert_chunk(1, "", 0, "Example note text", "Example note text", &[0.0])
+            .unwrap();
+        store
+            .replace_messages(&[("user".into(), "Keep me".into(), String::new())])
+            .unwrap();
+
+        store.clear_index().unwrap();
+
+        assert_eq!(store.stats().unwrap(), (0, 0));
+        assert!(store.has_messages().unwrap());
+        assert_eq!(store.load_messages().unwrap().len(), 1);
     }
 }

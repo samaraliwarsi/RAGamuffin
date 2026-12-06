@@ -23,6 +23,7 @@ export component SettingsPanel inherits Rectangle {
     callback save-vault-clicked(string, string, string, string);
     callback save-global-clicked(string, string, string, string, string);
     callback reset-vault-clicked();
+    callback delete-index-clicked();
 
     in property <[string]> model-options: [];
     in property <string> scope: "";
@@ -309,6 +310,12 @@ export component SettingsPanel inherits Rectangle {
                     text: "Reset to global defaults";
                     width: 200px;
                     clicked => { root.reset-vault-clicked(); }
+                }
+                if (root.tab == 0) : AppButton {
+                    text: "Delete index";
+                    variant: "quiet-danger";
+                    width: 120px;
+                    clicked => { root.delete-index-clicked(); }
                 }
                 Rectangle { horizontal-stretch: 1; }
                 AppButton {
