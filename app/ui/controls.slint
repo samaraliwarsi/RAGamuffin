@@ -210,6 +210,7 @@ export component AppScrollView inherits Rectangle {
     view := ScrollView {
         width: parent.width;
         height: parent.height;
+        content-width: view.visible-width;
         vertical-scrollbar-policy: ScrollBarPolicy.always-off;
         horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
         @children

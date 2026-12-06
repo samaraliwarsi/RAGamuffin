@@ -684,6 +684,8 @@ fn gui() -> Result<(), slint::PlatformError> {
 
     let settings_remove = settings.clone();
     let pending_remove_confirm = pending_remove.clone();
+    let messages_remove = messages.clone();
+    let anchors_remove = anchors.clone();
     let weak_remove = ui.as_weak();
     ui.on_confirm_remove_vault(move |delete_index, delete_chat| {
         let Some(target) = pending_remove_confirm.borrow_mut().take() else {
@@ -694,23 +696,32 @@ fn gui() -> Result<(), slint::PlatformError> {
         };
         let updated = {
             let mut s = settings_remove.borrow_mut();
-            if s.vault_path == target {
-                None
-            } else {
-                s.known_vaults.retain(|vault| vault != &target);
-                settings::save(&s);
-                if delete_index {
-                    if let Err(error) = paths::delete_vault_index(&target) {
-                        ui.set_status(format!("index delete failed: {error}").into());
-                    }
-                }
-                if delete_chat {
-                    if let Err(error) = paths::delete_vault_chat(&target) {
-                        ui.set_status(format!("chat delete failed: {error}").into());
-                    }
-                }
-                Some(s.clone())
+            let was_active = s.vault_path == target;
+            s.known_vaults.retain(|vault| vault != &target);
+            if was_active {
+                s.vault_path.clear();
             }
+            settings::save(&s);
+            if delete_index {
+                if let Err(error) = paths::delete_vault_index(&target) {
+                    ui.set_status(format!("index delete failed: {error}").into());
+                }
+            }
+            if delete_chat {
+                if let Err(error) = paths::delete_vault_chat(&target) {
+                    ui.set_status(format!("chat delete failed: {error}").into());
+                }
+            }
+            let snapshot = s.clone();
+            if was_active {
+                messages_remove.borrow_mut().clear();
+                rebuild(&ui, &[]);
+                anchors_remove.borrow_mut().clear();
+                set_anchor_model(&ui, &[]);
+                ui.set_vault_name("".into());
+                ui.set_status("set a vault path in Settings".into());
+            }
+            Some(snapshot)
         };
         if let Some(s) = updated {
             refresh_vaults(&ui, &s);

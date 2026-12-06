@@ -99,7 +99,7 @@ read-only, the index falls back to `%LOCALAPPDATA%\Ragamuffin\vaults\<hash>`.
 The `×` in the vault list asks before removing it. Two independent checkboxes delete the
 `.muffinindex` and/or `.muffindata` folders; leave them off to keep them for a later re-add.
 **Delete index** in Vault settings removes only `.muffinindex`; chat history stays. The notes are
-never deleted, and the active vault cannot be removed.
+never deleted. The active vault can be removed too; with no vault left, set a new path in Settings.
 
 ## Excluding files
 
