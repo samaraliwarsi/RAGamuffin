@@ -33,8 +33,8 @@ set CARGO_HOME=D:\cargo
 set RUSTUP_HOME=D:\rust
 
 cargo build --release
-target\release\muffin.exe        # GUI (no console in release)
-target\release\muffin-cli.exe    # terminal commands
+target\release\ragamuffin.exe    # GUI (no console in release)
+target\release\ragamuffin-cli.exe    # terminal commands
 ```
 
 The MSVC build tools (2026) and the Windows SDK (`rc.exe`) are required. `build.rs` embeds the
@@ -45,14 +45,14 @@ a few seconds.
 
 ## Binaries and CLI
 
-`muffin.exe` is the app. `muffin-cli.exe` is the same engine without a window, useful for
+`ragamuffin.exe` is the app. `ragamuffin-cli.exe` is the same engine without a window, useful for
 scripting, diagnostics and re-indexing:
 
 ```bash
-target\release\muffin-cli.exe --selftest     # FTS5 availability
-target\release\muffin-cli.exe --index        # sync the configured vault
-target\release\muffin-cli.exe --stats        # data dir, vault, notes/chunks, file list
-target\release\muffin-cli.exe --ask "How does indexing work?"
+target\release\ragamuffin-cli.exe --selftest     # FTS5 availability
+target\release\ragamuffin-cli.exe --index        # sync the configured vault
+target\release\ragamuffin-cli.exe --stats        # data dir, vault, notes/chunks, file list
+target\release\ragamuffin-cli.exe --ask "How does indexing work?"
 ```
 
 `--ask` runs retrieval and streams the answer to the terminal, so it is usable headless, not just

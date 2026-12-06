@@ -2,7 +2,7 @@
 name = "ragamuffin"
 version = "0.9.22"
 edition = "2021"
-default-run = "muffin"
+default-run = "ragamuffin"
 build = "build.rs"
 autobins = false
 
@@ -11,11 +11,11 @@ name = "ragamuffin"
 path = "src/lib.rs"
 
 [[bin]]
-name = "muffin"
+name = "ragamuffin"
 path = "src/main.rs"
 
 [[bin]]
-name = "muffin-cli"
+name = "ragamuffin-cli"
 path = "src/bin/cli.rs"
 
 [dependencies]

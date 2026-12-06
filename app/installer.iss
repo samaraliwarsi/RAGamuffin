@@ -26,7 +26,7 @@ PrivilegesRequiredOverridesAllowed=commandline
 OutputDir={#OutputDir}
 OutputBaseFilename=Ragamuffin-{#AppVersion}-setup
 SetupIconFile=ui\icon.ico
-UninstallDisplayIcon={app}\muffin.exe
+UninstallDisplayIcon={app}\ragamuffin.exe
 Compression=lzma/max
 SolidCompression=yes
 WizardStyle=modern
@@ -42,14 +42,14 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "target\release\muffin.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "target\release\muffin-cli.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "target\release\ragamuffin.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "target\release\ragamuffin-cli.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\RAGamuffin"; Filename: "{app}\muffin.exe"
+Name: "{autoprograms}\RAGamuffin"; Filename: "{app}\ragamuffin.exe"
 Name: "{autoprograms}\Uninstall RAGamuffin"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\RAGamuffin"; Filename: "{app}\muffin.exe"; Tasks: desktopicon
+Name: "{autodesktop}\RAGamuffin"; Filename: "{app}\ragamuffin.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\muffin.exe"; Description: "{cm:LaunchProgram,RAGamuffin}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\ragamuffin.exe"; Description: "{cm:LaunchProgram,RAGamuffin}"; Flags: nowait postinstall skipifsilent

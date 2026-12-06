@@ -7,7 +7,7 @@
     <key>CFBundleDisplayName</key>
     <string>RAGamuffin</string>
     <key>CFBundleExecutable</key>
-    <string>muffin</string>
+    <string>ragamuffin</string>
     <key>CFBundleIconFile</key>
     <string>icon.icns</string>
     <key>CFBundleIdentifier</key>

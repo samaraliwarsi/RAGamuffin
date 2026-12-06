@@ -63,7 +63,7 @@ Portable alternative:
 
 ```text
 unzip Ragamuffin-0.1.0-win64.zip
-muffin.exe
+ragamuffin.exe
 ```
 
 macOS: build from source (macOS 11+, Xcode command line tools, Rust, Ollama):
@@ -96,7 +96,7 @@ cd app
 cargo build --release
 ```
 
-That produces `app\target\release\muffin.exe` (GUI) and `muffin-cli.exe` (indexing and
+That produces `app\target\release\ragamuffin.exe` (GUI) and `ragamuffin-cli.exe` (indexing and
 command-line queries).
 
 Or install it with Desktop and Start Menu shortcuts:
@@ -124,7 +124,7 @@ folders by hand if you want a clean slate.
 ## Usage
 
 1. Start Ollama.
-2. Launch `muffin.exe`.
+2. Launch `ragamuffin.exe`.
 3. Open **Settings**, set the vault or project path, and **Save**.
 4. Press **Sync vault** to build the index.
 5. Ask questions. Toggle anchors in the sidebar to force notes into context.

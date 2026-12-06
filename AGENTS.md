@@ -32,10 +32,10 @@ cd app
 CLI, for indexing and headless queries:
 
 ```bash
-target\release\muffin-cli.exe --selftest
-target\release\muffin-cli.exe --index
-target\release\muffin-cli.exe --stats
-target\release\muffin-cli.exe --ask "question"
+target\release\ragamuffin-cli.exe --selftest
+target\release\ragamuffin-cli.exe --index
+target\release\ragamuffin-cli.exe --stats
+target\release\ragamuffin-cli.exe --ask "question"
 ```
 
 Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_DATA_DIR`

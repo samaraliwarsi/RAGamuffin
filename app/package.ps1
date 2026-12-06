@@ -39,8 +39,8 @@ try {
     if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
     New-Item -ItemType Directory -Path $stage -Force | Out-Null
 
-    Copy-Item 'target\release\muffin.exe' $stage
-    Copy-Item 'target\release\muffin-cli.exe' $stage
+    Copy-Item 'target\release\ragamuffin.exe' $stage
+    Copy-Item 'target\release\ragamuffin-cli.exe' $stage
     Copy-Item 'README.md' (Join-Path $stage 'README.md')
 
     $zip = Join-Path $OutDir "Ragamuffin-$version-win64.zip"

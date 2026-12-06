@@ -29,7 +29,7 @@ Ollama for chat and embeddings.
     └── src/
         ├── main.rs            # GUI: callbacks, event pump, block rendering
         ├── lib.rs             # shared library for both binaries
-        ├── bin/cli.rs         # muffin-cli: --index/--stats/--ask/--selftest
+        ├── bin/cli.rs         # ragamuffin-cli: --index/--stats/--ask/--selftest
         ├── db.rs              # SQLite index schema, FTS5, embeddings
         ├── indexer.rs         # ignore-aware walk, frontmatter, Markdown/code chunking
         ├── retrieve.rs        # BM25 + cosine, fused with RRF
