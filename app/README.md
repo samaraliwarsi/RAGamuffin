@@ -291,6 +291,7 @@ release is the only step that produces binaries for users.
 
 If a release was published before this workflow existed on its tag, run **Actions → Release →
 Run workflow** with that tag; it builds the same assets and attaches them to the existing release.
+The input defaults to the most recent tag (`v0.9.20`); change it for older releases.
 
 ## Tests and CI
 
