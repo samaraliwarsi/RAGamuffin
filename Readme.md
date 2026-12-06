@@ -74,8 +74,8 @@ cd app
 ./install-mac.sh   # copy to ~/Applications and open
 ```
 
-No Rust locally? The **macOS package** GitHub Actions workflow builds the `.app`, `.dmg` and zip
-for Apple Silicon; download the artifact instead. Intel Macs need a local build.
+No Rust locally? Publishing a GitHub Release builds and attaches the Apple Silicon `.app`, `.dmg`
+and zip. Intel Macs need a local build.
 
 If Windows warns about the extracted exe (Mark-of-the-Web), unblock the folder once:
 

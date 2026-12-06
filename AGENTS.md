@@ -52,7 +52,9 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
   `settings-panel.slint`. `ui/icon.icns` and `macos/Info.plist` are the macOS bundle icon and
   metadata.
 - `app/tests/repo.rs` - repository checks wired into `cargo test`.
-- `.github/workflows/ci.yml` - Windows CI: `cargo test` then release build.
+- `.github/workflows/ci.yml` - Windows tests/build on `main` pushes and PRs targeting `main`.
+- `.github/workflows/release.yml` - on GitHub Release published: Windows setup/zip and Apple
+  Silicon macOS zip/DMG, attached to the release.
 
 ## Invariants
 

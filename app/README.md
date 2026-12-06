@@ -223,9 +223,8 @@ chmod +x package-mac.sh install-mac.sh
 It builds for the host architecture; run it separately on Apple Silicon and Intel if you need
 both.
 
-No local Rust toolchain? Push a `v*` tag (or run the **macOS package** workflow manually from
-GitHub Actions) and download the `Ragamuffin-macOS-arm64` artifact. The workflow runs the same
-script on GitHub's Apple Silicon runner. Intel Macs need a local Rust build.
+No local Rust toolchain? Publishing a GitHub Release runs **Release** and attaches the
+Apple Silicon `.app`/`.dmg`/zip to it. Intel Macs need a local Rust build.
 
 The ad-hoc signature is enough to run locally. A downloaded unsigned zip can still be blocked
 by Gatekeeper: right-click → Open, or `xattr -dr com.apple.quarantine RAGamuffin.app`. Proper
@@ -273,17 +272,22 @@ Icons are Lucide SVGs (ISC, see `ui/icons/LICENSE`) in `ui/icons/`, tinted throu
 with the current `Theme` ink color. Buttons take `show-icon`, `icon`, and `icon-only`; the
 combo and selection check use the same assets.
 
-## Releasing
+## Branching and releasing
 
-1. Bump `version` in `Cargo.toml` and rebuild.
-2. Run `cargo test`, then `.\package.ps1`.
-3. Create an annotated tag matching the version:
-   `git tag -a v0.2.0 -m "RAGamuffin v0.2.0"`.
-4. Push the commit and tag: `git push origin main v0.2.0`.
-5. Create a GitHub Release from the tag and attach the `dist` artifacts (setup + zip). CI
-   uploads the same files as per-run artifacts, but a Release is what users see.
+Development happens on a temporary `dev` branch, merged into `main` when ready; delete `dev`
+after the merge and recreate it for the next change. CI runs on `main` pushes and pull requests
+targeting `main`; it only tests and builds, it does not package.
 
-Tag every notable version; create a Release only when you are publishing binaries.
+To publish:
+
+1. Bump `version` in `Cargo.toml` on `main` and run `cargo test`.
+2. Create a tag and a **GitHub Release**, then publish it.
+3. Publishing triggers **Release**, which builds and attaches:
+   - Windows: portable zip + Inno setup
+   - macOS: Apple Silicon `.app` zip + DMG
+
+Tags alone do not build anything. Intel Macs build locally with `package-mac.sh`. Publishing a
+release is the only step that produces binaries for users.
 
 ## Tests and CI
 

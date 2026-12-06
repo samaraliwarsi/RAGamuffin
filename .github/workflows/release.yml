@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+      - name: Test
+        run: cargo test --quiet
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Package zip and setup
+        run: .\package.ps1
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Ragamuffin-*-win64.zip
+            dist/Ragamuffin-*-setup.exe
+
+  macos:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+      - name: Test
+        run: cargo test --quiet
+      - name: Package app, zip and dmg
+        run: |
+          chmod +x package-mac.sh
+          ./package-mac.sh
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Ragamuffin-*-macos.zip
+            dist/Ragamuffin-*-macos.dmg

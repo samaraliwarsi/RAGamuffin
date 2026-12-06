@@ -2,7 +2,11 @@ name: CI
 
 on:
   push:
+    branches:
+      - main
   pull_request:
+    branches:
+      - main
 
 jobs:
   rust:
@@ -20,12 +24,3 @@ jobs:
         run: cargo test --quiet
       - name: Build release
         run: cargo build --release --quiet
-      - name: Install Inno Setup
-        run: choco install innosetup --no-progress -y
-      - name: Package zip and setup
-        run: .\package.ps1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ragamuffin-win64
-          path: dist/*
-          if-no-files-found: error
