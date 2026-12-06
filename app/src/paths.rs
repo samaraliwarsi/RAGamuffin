@@ -47,6 +47,15 @@ pub fn vault_local_db(vault: &str) -> PathBuf {
     Path::new(vault).join(".ragamuffin").join("index.db")
 }
 
+/// Removes the per-vault `.ragamuffin` folder (index and chat history).
+pub fn delete_vault_store(vault: &str) -> std::io::Result<()> {
+    let dir = Path::new(vault).join(".ragamuffin");
+    if dir.exists() {
+        std::fs::remove_dir_all(dir)?;
+    }
+    Ok(())
+}
+
 fn appdata_db_path_for(vault: &str) -> PathBuf {
     data_dir()
         .join("vaults")
@@ -257,6 +266,26 @@ mod tests {
         assert!(prepare_vault_store(&root));
         assert_eq!(std::fs::read_to_string(&ignore).unwrap(), "custom-rule\n");
 
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn deleting_vault_store_removes_only_the_index_folder() {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("target")
+            .join(format!("ragamuffin-store-test-{stamp}"));
+        std::fs::create_dir_all(root.join(".ragamuffin")).unwrap();
+        std::fs::write(root.join("note.md"), "# Keep").unwrap();
+        std::fs::write(root.join(".ragamuffin").join("index.db"), "x").unwrap();
+
+        delete_vault_store(root.to_str().unwrap()).unwrap();
+
+        assert!(!root.join(".ragamuffin").exists());
+        assert!(root.join("note.md").exists());
         let _ = std::fs::remove_dir_all(&root);
     }
 }

@@ -716,7 +716,7 @@ fn gui() -> Result<(), slint::PlatformError> {
                 s.known_vaults.retain(|vault| vault != &target);
                 settings::save(&s);
                 if delete_index {
-                    if let Err(error) = clear_vault_index(&target, true) {
+                    if let Err(error) = paths::delete_vault_store(&target) {
                         ui.set_status(format!("index delete failed: {error}").into());
                     }
                 }

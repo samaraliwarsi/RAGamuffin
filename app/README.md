@@ -78,9 +78,11 @@ for background jobs.
 ```
 
 ```
-<vault>\.ragamuffin\
-  index.db
-  .gitignore      # contains "*", so the folder is invisible to git
+<vault>\
+  .ragamuffinignore   # seeded on first open; editable
+  .ragamuffin\
+    index.db          # notes index plus this vault's chat history
+    .gitignore        # contains "*", so the folder is invisible to git
 ```
 
 The index is a SQLite database (bundled, FTS5). Older AppData indexes from before the move are
@@ -89,6 +91,13 @@ read-only, the index falls back to `%LOCALAPPDATA%\Ragamuffin\vaults\<hash>`.
 
 **Cloud-sync caveat:** never let Obsidian Sync, iCloud, OneDrive or Dropbox sync `.ragamuffin`.
 A live SQLite file replicated by a file-sync service can corrupt.
+
+## Removing a vault
+
+The `×` in the vault list asks before removing it. The optional checkbox deletes the whole
+`.ragamuffin` folder, including that vault's chat history; leave it unchecked to keep the index
+for a later re-add. **Delete index** in Vault settings clears only the searchable note index and
+keeps chat history. Neither action deletes notes; the active vault cannot be removed.
 
 ## Excluding files
 
