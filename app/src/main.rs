@@ -809,6 +809,17 @@ fn gui() -> Result<(), slint::PlatformError> {
         if text.is_empty() || ui.get_is_loading() {
             return;
         }
+        let (survey, question) = if text == "/survey" {
+            (true, String::new())
+        } else if let Some(rest) = text.strip_prefix("/survey ") {
+            (true, rest.trim().to_string())
+        } else {
+            (false, text.clone())
+        };
+        if survey && question.is_empty() {
+            ui.set_status("use /survey <question>".into());
+            return;
+        }
 
         let history: Vec<ollama::ChatMessage> = msgs_send
             .borrow()
@@ -851,15 +862,19 @@ fn gui() -> Result<(), slint::PlatformError> {
         let cancel_thread = cancel_send.clone();
         let tx = tx_send.clone();
         thread::spawn(move || {
-            let result = run_query(
-                &text,
-                &history,
-                &tx,
-                &snapshot,
-                &db_path,
-                &anchor_list,
-                &cancel_thread,
-            );
+            let result = if survey {
+                run_survey(&question, &tx, &snapshot, &db_path, &cancel_thread)
+            } else {
+                run_query(
+                    &text,
+                    &history,
+                    &tx,
+                    &snapshot,
+                    &db_path,
+                    &anchor_list,
+                    &cancel_thread,
+                )
+            };
             if let Err(error) = result {
                 tx.send(Ev::Error(error.to_string())).ok();
             }
@@ -1139,6 +1154,156 @@ fn run_query(
         &settings.model,
         &settings.system_prompt,
         &messages,
+        settings::temperature(&settings.mode),
+        settings.num_ctx,
+        &settings.keep_alive,
+        cancel,
+        |chunk| {
+            tx.send(Ev::Chunk(chunk.to_string())).ok();
+        },
+    )
+}
+
+const SURVEY_DOC_CHARS: usize = 12_000;
+const SURVEY_DIGEST_CHARS: usize = 60_000;
+const SURVEY_BATCH_CHARS: usize = 30_000;
+
+fn truncate_chars(text: &str, max: usize) -> String {
+    text.chars().take(max).collect()
+}
+
+/// Explicit whole-vault pass: summarize every indexed file, reduce the summaries, then
+/// answer with the compact digest. This is intentionally separate from the fast 6-chunk query.
+fn run_survey(
+    question: &str,
+    tx: &Sender<Ev>,
+    settings: &settings::Settings,
+    db_path: &Path,
+    cancel: &AtomicBool,
+) -> anyhow::Result<()> {
+    let store = db::Store::open(db_path)?;
+    let docs: Vec<db::NoteDoc> = store
+        .documents()?
+        .into_iter()
+        .filter(|doc| !doc.text.trim().is_empty())
+        .collect();
+    if docs.is_empty() {
+        anyhow::bail!("No indexed notes to survey yet. Sync the vault first.");
+    }
+
+    let summary_ctx = settings.num_ctx.clamp(4096, 16_384);
+    let mut summaries = Vec::new();
+    for (index, doc) in docs.iter().enumerate() {
+        if cancel.load(Ordering::Relaxed) {
+            return Ok(());
+        }
+        tx.send(Ev::Status(format!(
+            "survey: summarizing {}/{} — {}",
+            index + 1,
+            docs.len(),
+            doc.path
+        )))?;
+        let body = truncate_chars(&doc.text, SURVEY_DOC_CHARS);
+        let prompt = format!(
+            "Summarize this file for a whole-vault survey. Preserve names, facts, \
+             relationships, unresolved questions, and structural details. Be dense but short.\n\n\
+             File: {}\n\n{}",
+            doc.path, body
+        );
+        let summary = ollama::chat_complete(
+            &settings.model,
+            "You are a precise research summarizer. Do not invent facts.",
+            &[ollama::ChatMessage {
+                role: "user".into(),
+                content: prompt,
+            }],
+            0.2,
+            summary_ctx,
+            &settings.keep_alive,
+        )
+        .unwrap_or_else(|_| truncate_chars(&doc.text, 1_500));
+        summaries.push(format!("### {}\n{}", doc.path, summary));
+    }
+
+    let digest_budget = ((settings.num_ctx as usize) * 3)
+        .min(SURVEY_DIGEST_CHARS)
+        .max(8_000);
+    let batch_chars = ((summary_ctx as usize) * 3)
+        .min(SURVEY_BATCH_CHARS)
+        .max(8_000);
+    let mut digest = summaries.join("\n\n");
+    while digest.chars().count() > digest_budget && summaries.len() > 1 {
+        if cancel.load(Ordering::Relaxed) {
+            return Ok(());
+        }
+        let mut batches: Vec<Vec<String>> = Vec::new();
+        let mut current: Vec<String> = Vec::new();
+        let mut current_chars = 0;
+        for summary in summaries {
+            let chars = summary.chars().count();
+            if !current.is_empty() && current_chars + chars > batch_chars {
+                batches.push(std::mem::take(&mut current));
+                current_chars = 0;
+            }
+            current_chars += chars;
+            current.push(summary);
+        }
+        if !current.is_empty() {
+            batches.push(current);
+        }
+        tx.send(Ev::Status(format!(
+            "survey: reducing {} summary batches",
+            batches.len()
+        )))?;
+        let mut reduced = Vec::new();
+        for (index, batch) in batches.iter().enumerate() {
+            if cancel.load(Ordering::Relaxed) {
+                return Ok(());
+            }
+            let prompt = format!(
+                "Combine these file summaries into one dense survey section. Preserve names, \
+                 facts, relationships and open threads. Drop repetition only.\n\n{}",
+                batch.join("\n\n")
+            );
+            let summary = ollama::chat_complete(
+                &settings.model,
+                "You are a precise research summarizer. Do not invent facts.",
+                &[ollama::ChatMessage {
+                    role: "user".into(),
+                    content: prompt,
+                }],
+                0.2,
+                summary_ctx,
+                &settings.keep_alive,
+            )
+            .unwrap_or_else(|_| truncate_chars(&batch.join("\n\n"), SURVEY_BATCH_CHARS));
+            reduced.push(summary);
+            tx.send(Ev::Status(format!(
+                "survey: reduced batch {}/{}",
+                index + 1,
+                batches.len()
+            )))?;
+        }
+        summaries = reduced;
+        digest = summaries.join("\n\n");
+    }
+
+    tx.send(Ev::Status("survey: answering".into()))?;
+    tx.send(Ev::Sources(format!(
+        "Survey of {} indexed files",
+        docs.len()
+    )))?;
+    let prompt = format!(
+        "Whole-vault survey:\n\n{digest}\n\nUser question: {question}\n\n\
+         Answer from the survey. State uncertainty where the survey is incomplete."
+    );
+    ollama::chat_stream(
+        &settings.model,
+        &settings.system_prompt,
+        &[ollama::ChatMessage {
+            role: "user".into(),
+            content: prompt,
+        }],
         settings::temperature(&settings.mode),
         settings.num_ctx,
         &settings.keep_alive,

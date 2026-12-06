@@ -74,6 +74,12 @@ pub struct Hit {
     pub source: String,
 }
 
+#[derive(Debug, Clone)]
+pub struct NoteDoc {
+    pub path: String,
+    pub text: String,
+}
+
 pub struct Store {
     pub conn: Connection,
 }
@@ -260,6 +266,41 @@ impl Store {
         Ok(rows.filter_map(|r| r.ok()).collect())
     }
 
+    /// All indexed notes grouped as file documents, in chunk order.
+    pub fn documents(&self) -> Result<Vec<NoteDoc>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT n.path, c.heading, c.text
+             FROM notes n LEFT JOIN chunks c ON c.note_id = n.id
+             ORDER BY n.path, c.ord",
+        )?;
+        let mut rows = stmt.query([])?;
+        let mut docs: Vec<NoteDoc> = Vec::new();
+        while let Some(row) = rows.next()? {
+            let path: String = row.get(0)?;
+            let heading: Option<String> = row.get(1)?;
+            let text: Option<String> = row.get(2)?;
+            if docs.last().map(|d| d.path != path).unwrap_or(true) {
+                docs.push(NoteDoc {
+                    path,
+                    text: String::new(),
+                });
+            }
+            let doc = docs.last_mut().expect("document just pushed");
+            if let Some(heading) = heading {
+                if !heading.is_empty() {
+                    doc.text.push_str("## ");
+                    doc.text.push_str(&heading);
+                    doc.text.push('\n');
+                }
+            }
+            if let Some(text) = text {
+                doc.text.push_str(&text);
+                doc.text.push_str("\n\n");
+            }
+        }
+        Ok(docs)
+    }
+
     /// Removes a note and, through the foreign key cascade, its chunks.
     pub fn delete_note(&mut self, id: i64) -> Result<()> {
         self.conn
@@ -338,6 +379,30 @@ mod tests {
             .unwrap();
         store.delete_note(1).unwrap();
         assert_eq!(store.stats().unwrap(), (0, 0));
+    }
+
+    #[test]
+    fn documents_group_chunks_by_note() {
+        let mut store = Store::in_memory().unwrap();
+        store
+            .conn
+            .execute(
+                "INSERT INTO notes(id, path, title, hash, mtime) VALUES(7, 'notes/a.md', 'A', 'h', 0)",
+                [],
+            )
+            .unwrap();
+        store
+            .insert_chunk(7, "One", 0, "first chunk", "first chunk", &[0.0])
+            .unwrap();
+        store
+            .insert_chunk(7, "Two", 1, "second chunk", "second chunk", &[0.0])
+            .unwrap();
+
+        let docs = store.documents().unwrap();
+        assert_eq!(docs.len(), 1);
+        assert_eq!(docs[0].path, "notes/a.md");
+        assert!(docs[0].text.contains("## One"));
+        assert!(docs[0].text.contains("second chunk"));
     }
 
 }

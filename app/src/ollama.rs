@@ -134,3 +134,38 @@ where
     }
     Ok(())
 }
+
+/// Non-streaming completion, used for survey summaries.
+pub fn chat_complete(
+    model: &str,
+    system: &str,
+    messages: &[ChatMessage],
+    temperature: f32,
+    num_ctx: u32,
+    keep_alive: &str,
+) -> Result<String> {
+    let mut payload = vec![json!({ "role": "system", "content": system })];
+    for message in messages {
+        payload.push(json!({ "role": message.role, "content": message.content }));
+    }
+    let resp = ureq::post(&format!("{OLLAMA_URL}/api/chat"))
+        .timeout(Duration::from_secs(600))
+        .send_json(json!({
+            "model": model,
+            "messages": payload,
+            "stream": false,
+            "keep_alive": keep_alive,
+            "options": { "temperature": temperature, "num_ctx": num_ctx }
+        }))
+        .map_err(|e| anyhow!("chat request failed: {e}"))?;
+    let value: serde_json::Value = resp
+        .into_json()
+        .map_err(|e| anyhow!("invalid chat response: {e}"))?;
+    if let Some(error) = value["error"].as_str() {
+        anyhow::bail!("ollama error: {error}");
+    }
+    value["message"]["content"]
+        .as_str()
+        .map(str::to_string)
+        .ok_or_else(|| anyhow!("chat response had no content"))
+}

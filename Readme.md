@@ -28,6 +28,8 @@ Ollama server.
 - **Native Markdown:** headings, lists, quotes, fenced code blocks and tables, rendered without
   a webview.
 - **Anchors:** force specific notes into the context window.
+- **Survey mode:** `/survey <question>` reads the whole indexed vault through a bounded
+  map-reduce pass instead of only the top few chunks.
 - **Settings:** model picker, context window, keep-alive, Strict/Creative, system prompt.
 - **Per-vault settings:** prompt, mode, context window and model follow the vault you are in,
   while keep-alive and the defaults for new vaults live in Global settings.

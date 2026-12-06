@@ -109,6 +109,9 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
     Windows `AppsUseLightTheme` value and re-checks every two seconds. Never branch on the theme
     in components — they must read tokens only. The native title bar is themed separately with
     the DWM dark-mode attribute.
+14. **Survey is explicit and separate from generation mode.** `/survey <question>` summarizes
+    every indexed note, reduces the summaries, then answers. Strict/Creative controls generation
+    only; normal chat stays on fast top-k retrieval.
 
 ## Common tasks
 

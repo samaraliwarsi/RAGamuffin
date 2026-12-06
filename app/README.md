@@ -22,6 +22,9 @@ embeddings. The earlier Python prototype has been removed; this crate is the pro
 - **Command palette and shortcuts:** `Ctrl+P` opens a searchable action list; `Ctrl+B` toggles
   the sidebar; `Ctrl+,` opens settings; `Ctrl+Shift+C` copies the last answer; `Esc` closes the
   palette, settings or a confirmation. Clearing the chat requires confirmation.
+- **Survey mode:** `/survey <question>` summarizes every indexed file in bounded batches,
+  reduces the summaries, then answers. Use it for whole-vault questions; normal questions stay
+  on fast top-k retrieval. See [docs/retrieval-roadmap.md](../docs/retrieval-roadmap.md).
 - **Persistence:** per-vault chat history in `.muffindata`; settings in AppData.
 - **Single instance:** a file lock in AppData.
 - **Second launch focuses the running window** instead of silently exiting.
