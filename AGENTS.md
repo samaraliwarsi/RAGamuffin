@@ -122,9 +122,9 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
   `to_message_data` in `main.rs`.
 - **Add a palette command:** add a row in `palette_commands()`, dispatch its id in the
   `palette-run` handler, and add a matching shortcut if it deserves one.
-- **Change the app icon:** the vector master is `ui/icon-muffin.svg` (used for the in-app window
-  icon). Regenerate `ui/icon.png`/`ui/icon.ico` (Windows, embedded by `build.rs`) and
-  `ui/icon.icns` (macOS bundle) from it, plus the hand-tuned small entries if they change.
+- **Change the app icon:** the vector master is `ui/icon.svg` (Lucide cupcake, used for the
+  in-app window icon). Regenerate `ui/icon.png`/`ui/icon.ico` (Windows, embedded by `build.rs`)
+  and `ui/icon.icns` (macOS bundle) from it.
 
 ## Testing and data
 
