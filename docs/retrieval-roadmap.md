@@ -13,7 +13,7 @@ until the digest fits the model context, then answers from the digest.
 - Keeps Stop/cancel working between batches.
 - Per-file input is bounded (12k characters), so very large files are sampled rather than read
   line-by-line.
-- Summaries are cached by model + file content under `.muffindata/surveys/`; unchanged files are
+- Summaries are cached by model + file content under `.muffindata/cache/surveys/`; unchanged files are
   reused on the next survey.
 
 ## Next tasks

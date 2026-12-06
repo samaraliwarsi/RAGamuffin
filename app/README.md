@@ -88,7 +88,8 @@ for background jobs.
     .gitignore        # contains "*"
   .muffindata\
     messages.json     # chat history
-    surveys\          # cached per-file survey summaries
+    cache\            # survey summaries and future KV caches
+      surveys\
     .gitignore        # contains "*"
 ```
 
@@ -103,8 +104,9 @@ read-only, the index falls back to `%LOCALAPPDATA%\Ragamuffin\vaults\<hash>`.
 
 The `×` in the vault list asks before removing it. Two independent checkboxes delete the
 `.muffinindex` and/or `.muffindata` folders; leave them off to keep them for a later re-add.
-**Delete index** in Vault settings removes only `.muffinindex`; chat history stays. The notes are
-never deleted. The active vault can be removed too; with no vault left, set a new path in Settings.
+**Delete index** in Vault settings removes only `.muffinindex`; chat history and caches stay. The
+notes are never deleted. The active vault can be removed too; with no vault left, set a new path
+in Settings.
 
 ## Excluding files
 

@@ -55,7 +55,7 @@ pub fn vault_messages_path(vault: &str) -> PathBuf {
 }
 
 pub fn vault_survey_dir(vault: &str) -> PathBuf {
-    Path::new(vault).join(".muffindata").join("surveys")
+    Path::new(vault).join(".muffindata").join("cache").join("surveys")
 }
 
 /// Removes only the searchable index folder.
@@ -69,9 +69,14 @@ pub fn delete_vault_index(vault: &str) -> std::io::Result<()> {
 
 /// Removes only the chat-history folder.
 pub fn delete_vault_chat(vault: &str) -> std::io::Result<()> {
-    let dir = Path::new(vault).join(".muffindata");
-    if dir.exists() {
-        std::fs::remove_dir_all(dir)?;
+    let data = Path::new(vault).join(".muffindata");
+    let messages = data.join("messages.json");
+    if messages.exists() {
+        std::fs::remove_file(messages)?;
+    }
+    // Survey/KV caches live alongside chat but are not chat history.
+    if !data.join("cache").exists() && data.exists() {
+        std::fs::remove_dir_all(data)?;
     }
     Ok(())
 }
