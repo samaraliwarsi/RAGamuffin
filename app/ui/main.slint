@@ -312,8 +312,9 @@ component MessageView inherits Rectangle {
                     Rectangle { horizontal-stretch: 1; }
                 }
 
-                if (msg.thinking-open) : thinking-scroll := AppScrollView {
-                    height: min(Theme.space-6 * 9, thinking-text.preferred-height + Theme.space-2);
+                thinking-scroll := AppScrollView {
+                    visible: msg.thinking-open;
+                    height: msg.thinking-open ? min(Theme.space-6 * 9, thinking-text.preferred-height + Theme.space-2) : 0px;
                     content-y <=> root.thinking-y;
 
                     VerticalLayout {
@@ -321,9 +322,17 @@ component MessageView inherits Rectangle {
 
                         thinking-text := SelectableText {
                             text: msg.thinking;
-                            color: Theme.text-faint;
+                            color: Theme.text-muted;
                             font-size: Theme.font-meta;
                         }
+                    }
+                }
+
+                Timer {
+                    interval: 120ms;
+                    running: msg.thinking-open;
+                    triggered => {
+                        root.thinking-y = max(0px, thinking-scroll.content-height - thinking-scroll.visible-height);
                     }
                 }
 

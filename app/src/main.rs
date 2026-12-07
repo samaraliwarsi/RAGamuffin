@@ -1215,7 +1215,6 @@ fn gui() -> Result<(), slint::PlatformError> {
                         let mut msgs = msgs_timer.borrow_mut();
                         if let Some(last) = msgs.last_mut() {
                             last.thinking.push_str(&thinking);
-                            last.thinking_scroll = 1_000_000.0;
                         }
                         drop(msgs);
                         rebuild(&ui, &msgs_timer.borrow());
@@ -1343,7 +1342,7 @@ fn run_query(
         &messages,
         settings::temperature(&settings.mode),
         settings.num_ctx,
-        if think { 8_192 } else { 4_096 },
+        settings.num_ctx,
         think,
         &settings.keep_alive,
         cancel,
@@ -1366,7 +1365,7 @@ fn run_query(
             &messages,
             settings::temperature(&settings.mode),
             settings.num_ctx,
-            4_096,
+            settings.num_ctx,
             false,
             &settings.keep_alive,
             cancel,
@@ -1780,7 +1779,7 @@ fn run_survey(
         }],
         settings::temperature(&settings.mode),
         settings.num_ctx,
-        if think { 8_192 } else { 4_096 },
+        settings.num_ctx,
         think,
         &settings.keep_alive,
         cancel,
@@ -1806,7 +1805,7 @@ fn run_survey(
             }],
             settings::temperature(&settings.mode),
             settings.num_ctx,
-            4_096,
+            settings.num_ctx,
             false,
             &settings.keep_alive,
             cancel,
