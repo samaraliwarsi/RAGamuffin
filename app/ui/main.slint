@@ -44,6 +44,7 @@ export struct MessageData {
     coverage: string,
     thinking: string,
     thinking-open: bool,
+    thinking-scroll: length,
     index: int,
     blocks: [Block],
     text: string,
@@ -242,6 +243,7 @@ component MessageView inherits Rectangle {
     in property <MessageData> msg;
     callback copy-clicked(string);
     callback toggle-thinking(int);
+    callback thinking-scrolled(int, length);
 
     height: self.preferred-height;
     horizontal-stretch: 1;
@@ -250,6 +252,10 @@ component MessageView inherits Rectangle {
 
     property <bool> pulse: false;
     property <bool> copied: false;
+    property <length> thinking-y: msg.thinking-scroll;
+    changed thinking-y => {
+        root.thinking-scrolled(root.msg.index, root.thinking-y);
+    }
 
     Timer {
         interval: 650ms;
@@ -291,10 +297,10 @@ component MessageView inherits Rectangle {
                 spacing: Theme.space-1;
 
                 AppButton {
-                    text: msg.thinking-open ? "Hide thinking" : "Thinking";
-                    variant: "quiet";
-                    button-height: Theme.control-xs;
-                    text-size: Theme.font-meta;
+                    variant: msg.thinking-open ? "primary" : "secondary";
+                    button-height: Theme.control-md;
+                    width: Theme.control-md;
+                    icon-only: true;
                     show-icon: true;
                     icon: @image-url("icons/brain.svg");
                     active: msg.thinking-open;
@@ -303,8 +309,9 @@ component MessageView inherits Rectangle {
                     }
                 }
 
-                if (msg.thinking-open) : AppScrollView {
-                    height: min(Theme.space-6 * 7, thinking-text.preferred-height + Theme.space-2);
+                if (msg.thinking-open) : thinking-scroll := AppScrollView {
+                    height: min(Theme.space-6 * 9, thinking-text.preferred-height + Theme.space-2);
+                    content-y <=> root.thinking-y;
 
                     VerticalLayout {
                         width: 100%;
@@ -316,6 +323,7 @@ component MessageView inherits Rectangle {
                         }
                     }
                 }
+
             }
         }
 
@@ -914,6 +922,7 @@ export component AppWindow inherits Window {
     callback confirm-delete-index();
     callback copy-text(string);
     callback toggle-thinking(int);
+    callback thinking-scrolled(int, length);
     callback palette-requested();
     callback palette-query-changed(string);
     callback palette-run(string);
@@ -1221,6 +1230,7 @@ export component AppWindow inherits Window {
                             msg: msg;
                             copy-clicked(text) => { root.copy-text(text); }
                             toggle-thinking(index) => { root.toggle-thinking(index); }
+                            thinking-scrolled(index, offset) => { root.thinking-scrolled(index, offset); }
                         }
                     }
                 }

@@ -91,7 +91,7 @@ pub fn chat_stream<F>(
     cancel: &AtomicBool,
     mut on_thinking: impl FnMut(&str),
     mut on_chunk: F,
-) -> Result<()>
+) -> Result<String>
 where
     F: FnMut(&str),
 {
@@ -122,6 +122,7 @@ where
     let mut trace = std::env::var("RAGAMUFFIN_OLLAMA_TRACE")
         .ok()
         .and_then(|path| std::fs::OpenOptions::new().create(true).append(true).open(path).ok());
+    let mut finish = String::from("stop");
     for line in reader.lines() {
         if cancel.load(Ordering::Relaxed) {
             break;
@@ -149,6 +150,7 @@ where
                     let _ = writeln!(trace, "content {} chars (total {emitted})", content.chars().count());
                 }
                 if emitted >= max_chars {
+                    finish = "length".into();
                     if let Some(trace) = trace.as_mut() {
                         let _ = writeln!(trace, "char cap reached");
                     }
@@ -157,13 +159,17 @@ where
             }
         }
         if value["done"].as_bool() == Some(true) {
+            finish = value["done_reason"]
+                .as_str()
+                .unwrap_or("stop")
+                .to_string();
             if let Some(trace) = trace.as_mut() {
                 let _ = writeln!(trace, "done reason={}", value["done_reason"].as_str().unwrap_or(""));
             }
             break;
         }
     }
-    Ok(())
+    Ok(finish)
 }
 
 /// Non-streaming completion, used for survey summaries.

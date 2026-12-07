@@ -45,6 +45,7 @@ struct UiMsg {
     coverage: String,
     thinking: String,
     thinking_open: bool,
+    thinking_scroll: f32,
 }
 
 enum Ev {
@@ -309,6 +310,7 @@ fn load_messages(path: &Path) -> Vec<UiMsg> {
                 coverage: row.get(3).cloned().unwrap_or_default(),
                 thinking: row.get(4).cloned().unwrap_or_default(),
                 thinking_open: false,
+                thinking_scroll: 0.0,
             })
         })
         .collect()
@@ -523,6 +525,7 @@ fn gui() -> Result<(), slint::PlatformError> {
                 coverage: String::new(),
                 thinking: String::new(),
                 thinking_open: false,
+                thinking_scroll: 0.0,
             });
             msgs.push(UiMsg {
                 role: "assistant".into(),
@@ -531,6 +534,7 @@ fn gui() -> Result<(), slint::PlatformError> {
                 coverage: "Demo: 1 source".into(),
                 thinking: String::new(),
                 thinking_open: false,
+                thinking_scroll: 0.0,
             });
         }
         rebuild(&ui, &messages.borrow());
@@ -891,6 +895,7 @@ fn gui() -> Result<(), slint::PlatformError> {
                 coverage: String::new(),
                 thinking: String::new(),
                 thinking_open: false,
+                thinking_scroll: 0.0,
             });
             msgs.push(UiMsg {
                 role: "assistant".into(),
@@ -899,6 +904,7 @@ fn gui() -> Result<(), slint::PlatformError> {
                 coverage: String::new(),
                 thinking: String::new(),
                 thinking_open: think,
+                thinking_scroll: 0.0,
             });
         }
 
@@ -958,6 +964,8 @@ fn gui() -> Result<(), slint::PlatformError> {
         cancel_stop.store(true, Ordering::Relaxed);
         stopped_stop.set(true);
         if let Some(ui) = weak_stop.upgrade() {
+            ui.set_is_loading(false);
+            ui.set_status("stopped".into());
             let mut msgs = messages_stop.borrow_mut();
             if let Some(last) = msgs.last_mut() {
                 if last.role == "assistant" && last.text.trim().is_empty() {
@@ -986,6 +994,14 @@ fn gui() -> Result<(), slint::PlatformError> {
         }
         drop(msgs);
         rebuild(&ui, &messages_toggle.borrow());
+    });
+
+    let messages_scroll = messages.clone();
+    ui.on_thinking_scrolled(move |index, offset| {
+        let mut msgs = messages_scroll.borrow_mut();
+        if let Some(message) = msgs.get_mut(index as usize) {
+            message.thinking_scroll = offset;
+        }
     });
 
     // Command palette.
@@ -1300,7 +1316,7 @@ fn run_query(
     });
 
     let mut answer = String::new();
-    ollama::chat_stream(
+    let finish = ollama::chat_stream(
         &settings.model,
         &settings.system_prompt,
         &messages,
@@ -1318,6 +1334,9 @@ fn run_query(
             tx.send(Ev::Chunk(chunk.to_string())).ok();
         },
     )?;
+    if finish == "length" {
+        tx.send(Ev::Status("answer stopped at model length limit".into()))?;
+    }
     if let Some(check) = citation_check(&answer, &source_paths) {
         tx.send(Ev::CitationCheck(check))?;
     }
@@ -1709,7 +1728,7 @@ fn run_survey(
         return Ok(());
     }
     let mut answer = String::new();
-    ollama::chat_stream(
+    let finish = ollama::chat_stream(
         &settings.model,
         &settings.system_prompt,
         &[ollama::ChatMessage {
@@ -1730,6 +1749,9 @@ fn run_survey(
             tx.send(Ev::Chunk(chunk.to_string())).ok();
         },
     )?;
+    if finish == "length" {
+        tx.send(Ev::Status("survey answer stopped at model length limit".into()))?;
+    }
     if let Some(check) = citation_check(&answer, &source_paths) {
         tx.send(Ev::CitationCheck(check))?;
     }
@@ -1800,6 +1822,7 @@ fn to_message_data(index: usize, message: &UiMsg) -> MessageData {
         coverage: message.coverage.clone().into(),
         thinking: message.thinking.clone().into(),
         thinking_open: message.thinking_open,
+        thinking_scroll: message.thinking_scroll,
         index: index as i32,
         blocks: ModelRc::from(Rc::new(VecModel::from(blocks))),
         text: message.text.clone().into(),

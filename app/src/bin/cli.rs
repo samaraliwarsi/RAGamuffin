@@ -110,7 +110,7 @@ fn ask(query: &str) -> anyhow::Result<()> {
         content: format!("Context from the novel's notes:\n{context}\n\nUser Question: {query}"),
     }];
     let cancel = AtomicBool::new(false);
-    ollama::chat_stream(
+    let finish = ollama::chat_stream(
         &settings.model,
         &settings.system_prompt,
         &messages,
@@ -127,6 +127,9 @@ fn ask(query: &str) -> anyhow::Result<()> {
             std::io::stdout().flush().ok();
         },
     )?;
+    if finish == "length" {
+        eprintln!("\n[stopped at model length limit]");
+    }
     println!();
     Ok(())
 }
