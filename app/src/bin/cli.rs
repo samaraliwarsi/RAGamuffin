@@ -117,8 +117,10 @@ fn ask(query: &str) -> anyhow::Result<()> {
         settings::temperature(&settings.mode),
         settings.num_ctx,
         800,
+        false,
         &settings.keep_alive,
         &cancel,
+        |_| {},
         |chunk| {
             use std::io::Write;
             print!("{chunk}");

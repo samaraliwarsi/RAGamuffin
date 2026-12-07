@@ -42,6 +42,7 @@ export struct MessageData {
     role: string,
     sources: string,
     coverage: string,
+    thinking: string,
     blocks: [Block],
     text: string,
 }
@@ -292,7 +293,32 @@ component MessageView inherits Rectangle {
             block: block;
         }
 
-        if (msg.role == "assistant" && msg.blocks.length == 0) : Text {
+        if (msg.thinking != "") : Rectangle {
+            background: Theme.surface;
+            border-radius: Theme.radius-sm;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            VerticalLayout {
+                padding: Theme.space-2;
+                spacing: Theme.space-1;
+
+                Text {
+                    text: "Thinking";
+                    color: Theme.text-muted;
+                    font-size: Theme.font-meta;
+                }
+
+                Text {
+                    text: msg.thinking;
+                    color: Theme.text-faint;
+                    font-size: Theme.font-meta;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        if (msg.role == "assistant" && msg.blocks.length == 0 && msg.thinking == "") : Text {
             text: "Thinking…";
             color: Theme.text-muted;
             font-size: Theme.font-body-small;
@@ -857,6 +883,7 @@ export component AppWindow inherits Window {
     in-out property <string> system-prompt: "";
     in-out property <string> mode: "Strict";
     in-out property <string> research-depth: "Quick";
+    in-out property <bool> think-mode: false;
     in-out property <string> keep-alive: "5m";
     in-out property <string> num-ctx: "8192";
     in-out property <string> app-version: "";
@@ -1232,6 +1259,15 @@ export component AppWindow inherits Window {
                         width: 112px;
                         model: ["Quick", "Deep", "Survey"];
                         current-value <=> root.research-depth;
+                    }
+
+                    AppButton {
+                        text: "Think";
+                        variant: "quiet";
+                        active: root.think-mode;
+                        clicked => {
+                            root.think-mode = !root.think-mode;
+                        }
                     }
 
                     AppButton {

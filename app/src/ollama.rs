@@ -86,8 +86,10 @@ pub fn chat_stream<F>(
     temperature: f32,
     num_ctx: u32,
     max_tokens: u32,
+    think: bool,
     keep_alive: &str,
     cancel: &AtomicBool,
+    mut on_thinking: impl FnMut(&str),
     mut on_chunk: F,
 ) -> Result<()>
 where
@@ -104,8 +106,7 @@ where
             "model": model,
             "messages": messages,
             "stream": true,
-            // Gemma's hidden thinking can consume the whole token budget before content.
-            "think": false,
+            "think": think,
             "keep_alive": keep_alive,
             "options": {
                 "temperature": temperature,
@@ -134,6 +135,11 @@ where
         };
         if let Some(err) = value["error"].as_str() {
             return Err(anyhow!("ollama error: {err}"));
+        }
+        if let Some(thinking) = value["message"]["thinking"].as_str() {
+            if !thinking.is_empty() {
+                on_thinking(thinking);
+            }
         }
         if let Some(content) = value["message"]["content"].as_str() {
             if !content.is_empty() {

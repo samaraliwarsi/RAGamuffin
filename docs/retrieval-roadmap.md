@@ -12,8 +12,8 @@ then answers from one compact extractive map. It does not make a model call per 
 - Does not change Strict/Creative; it applies only to the current message.
 - No per-file model calls; every indexed file contributes one bounded excerpt.
 - The map is bounded by `num_ctx`; every file receives a share so all files are represented.
-- Model thinking is disabled for answer calls; Gemma otherwise spends the output budget on
-  hidden reasoning before emitting content.
+- Model thinking is off by default; the per-message **Think** toggle enables it and streams the
+  reasoning panel. It uses a larger output budget.
 
 ## Next tasks
 

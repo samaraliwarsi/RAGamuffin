@@ -116,7 +116,8 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
     Quick/Deep/Survey depth; Survey resets to Quick after sending. Answers carry a compact
     coverage summary. Deep expands into several local queries and runs a bounded
     search/read/outline/grep planner before answering. Answers cite `[source: path]`; coverage
-    reports verified/total citations.
+    reports verified/total citations. A per-message Think toggle enables and streams model
+    reasoning; it is off by default.
 
 ## Common tasks
 

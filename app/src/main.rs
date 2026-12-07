@@ -43,6 +43,7 @@ struct UiMsg {
     sources: String,
     text: String,
     coverage: String,
+    thinking: String,
 }
 
 enum Ev {
@@ -50,6 +51,7 @@ enum Ev {
     Sources(String),
     Coverage(String),
     CitationCheck(String),
+    Thinking(String),
     Status(String),
     ReloadSources,
     SyncFinished,
@@ -304,13 +306,14 @@ fn load_messages(path: &Path) -> Vec<UiMsg> {
                 text: row[1].clone(),
                 sources: row[2].clone(),
                 coverage: row.get(3).cloned().unwrap_or_default(),
+                thinking: row.get(4).cloned().unwrap_or_default(),
             })
         })
         .collect()
 }
 
 fn save_messages(path: &Path, messages: &[UiMsg]) {
-    let rows: Vec<(&str, &str, &str, &str)> = messages
+    let rows: Vec<(&str, &str, &str, &str, &str)> = messages
         .iter()
         .map(|m| {
             (
@@ -318,6 +321,7 @@ fn save_messages(path: &Path, messages: &[UiMsg]) {
                 m.text.as_str(),
                 m.sources.as_str(),
                 m.coverage.as_str(),
+                m.thinking.as_str(),
             )
         })
         .collect();
@@ -515,12 +519,14 @@ fn gui() -> Result<(), slint::PlatformError> {
                 sources: String::new(),
                 text: "Render check: headings, code, quote, table.".into(),
                 coverage: String::new(),
+                thinking: String::new(),
             });
             msgs.push(UiMsg {
                 role: "assistant".into(),
                 sources: "docs/example.md".into(),
                 text: DEMO_TEXT.into(),
                 coverage: "Demo: 1 source".into(),
+                thinking: String::new(),
             });
         }
         rebuild(&ui, &messages.borrow());
@@ -828,6 +834,7 @@ fn gui() -> Result<(), slint::PlatformError> {
             return;
         }
         let depth = ui.get_research_depth().to_string();
+        let think = ui.get_think_mode();
         let (mut survey, mut question) = if text == "/survey" {
             (true, String::new())
         } else if let Some(rest) = text.strip_prefix("/survey ") {
@@ -878,12 +885,14 @@ fn gui() -> Result<(), slint::PlatformError> {
                 sources: String::new(),
                 text: text.clone(),
                 coverage: String::new(),
+                thinking: String::new(),
             });
             msgs.push(UiMsg {
                 role: "assistant".into(),
                 sources: String::new(),
                 text: String::new(),
                 coverage: String::new(),
+                thinking: String::new(),
             });
         }
 
@@ -912,6 +921,7 @@ fn gui() -> Result<(), slint::PlatformError> {
                     &snapshot,
                     &db_path,
                     &cancel_thread,
+                    think,
                 )
             } else {
                 run_query(
@@ -923,6 +933,7 @@ fn gui() -> Result<(), slint::PlatformError> {
                     &anchor_list,
                     &cancel_thread,
                     deep,
+                    think,
                 )
             };
             if let Err(error) = result {
@@ -1154,6 +1165,14 @@ fn gui() -> Result<(), slint::PlatformError> {
                         drop(msgs);
                         rebuild(&ui, &msgs_timer.borrow());
                     }
+                    Ev::Thinking(thinking) => {
+                        let mut msgs = msgs_timer.borrow_mut();
+                        if let Some(last) = msgs.last_mut() {
+                            last.thinking.push_str(&thinking);
+                        }
+                        drop(msgs);
+                        rebuild(&ui, &msgs_timer.borrow());
+                    }
                     Ev::Status(text) => ui.set_status(text.into()),
                     Ev::ReloadSources => {
                         let db_path = paths::current_db(&settings_timer.borrow());
@@ -1205,6 +1224,7 @@ fn run_query(
     anchors: &[String],
     cancel: &AtomicBool,
     deep: bool,
+    think: bool,
 ) -> anyhow::Result<()> {
     let store = db::Store::open(db_path)?;
     let (context, sources, hits, deep_meta) = if deep {
@@ -1265,9 +1285,13 @@ fn run_query(
         &messages,
         settings::temperature(&settings.mode),
         settings.num_ctx,
-        800,
+        if think { 2_000 } else { 800 },
+        think,
         &settings.keep_alive,
         cancel,
+        |thinking| {
+            tx.send(Ev::Thinking(thinking.to_string())).ok();
+        },
         |chunk| {
             answer.push_str(chunk);
             tx.send(Ev::Chunk(chunk.to_string())).ok();
@@ -1620,6 +1644,7 @@ fn run_survey(
     settings: &settings::Settings,
     db_path: &Path,
     cancel: &AtomicBool,
+    think: bool,
 ) -> anyhow::Result<()> {
     let store = db::Store::open(db_path)?;
     let total_notes = store.sources()?.len();
@@ -1672,9 +1697,13 @@ fn run_survey(
         }],
         settings::temperature(&settings.mode),
         settings.num_ctx,
-        1_000,
+        if think { 2_000 } else { 1_000 },
+        think,
         &settings.keep_alive,
         cancel,
+        |thinking| {
+            tx.send(Ev::Thinking(thinking.to_string())).ok();
+        },
         |chunk| {
             answer.push_str(chunk);
             tx.send(Ev::Chunk(chunk.to_string())).ok();
@@ -1744,6 +1773,7 @@ fn to_message_data(message: &UiMsg) -> MessageData {
         role: message.role.clone().into(),
         sources: message.sources.clone().into(),
         coverage: message.coverage.clone().into(),
+        thinking: message.thinking.clone().into(),
         blocks: ModelRc::from(Rc::new(VecModel::from(blocks))),
         text: message.text.clone().into(),
     }

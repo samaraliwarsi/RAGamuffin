@@ -26,11 +26,13 @@ embeddings. The earlier Python prototype has been removed; this crate is the pro
   every indexed file, then answers from that compact map in one model call. Use it for
   whole-vault questions; normal questions stay on fast top-k retrieval. See
   [docs/retrieval-roadmap.md](../docs/retrieval-roadmap.md). The composer also has a per-message
-  **Quick / Deep / Survey** depth selector; Strict/Creative remains the generation mode. Answers
-  show a coverage strip with retrieved/extracted/omitted counts. Deep expands the
+  **Quick / Deep / Survey** depth selector and a per-message **Think** toggle; Strict/Creative
+  remains the generation mode. Answers show a coverage strip with retrieved/extracted/omitted
+  counts. Deep expands the
   question into several local search queries, fuses the results, caps chunks per file, and can
   call bounded `search`/`read`/`outline`/`grep` tools. Answers are asked to cite
-  `[source: path]`; coverage reports verified/total citations.
+  `[source: path]`; coverage reports verified/total citations. Think streams the model's
+  reasoning into a muted panel above the answer.
 - **Persistence:** per-vault chat history in `.muffindata`; settings in AppData.
 - **Single instance:** a file lock in AppData.
 - **Second launch focuses the running window** instead of silently exiting.
