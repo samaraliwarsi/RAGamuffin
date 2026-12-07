@@ -116,6 +116,7 @@ fn ask(query: &str) -> anyhow::Result<()> {
         &messages,
         settings::temperature(&settings.mode),
         settings.num_ctx,
+        800,
         &settings.keep_alive,
         &cancel,
         |chunk| {

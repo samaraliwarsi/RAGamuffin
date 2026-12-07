@@ -1265,6 +1265,7 @@ fn run_query(
         &messages,
         settings::temperature(&settings.mode),
         settings.num_ctx,
+        800,
         &settings.keep_alive,
         cancel,
         |chunk| {
@@ -1581,7 +1582,7 @@ fn best_excerpt(text: &str, terms: &[String], max: usize) -> String {
 /// This avoids dozens of per-file model calls and keeps survey time near one generation.
 fn build_survey_digest(docs: &[db::NoteDoc], question: &str, budget: usize) -> String {
     let terms = survey_terms(question);
-    let per_file = (budget / docs.len().max(1)).clamp(120, 1_200);
+    let per_file = (budget / docs.len().max(1)).clamp(120, 800);
     let mut digest = String::new();
     for doc in docs {
         let headings: Vec<&str> = doc
@@ -1634,7 +1635,7 @@ fn run_survey(
     if cancel.load(Ordering::Relaxed) {
         return Ok(());
     }
-    let budget = ((settings.num_ctx as usize) * 3).clamp(8_000, 60_000);
+    let budget = ((settings.num_ctx as usize) * 2).clamp(8_000, 40_000);
     tx.send(Ev::Status(format!(
         "survey: extracting {} files",
         docs.len()
@@ -1671,6 +1672,7 @@ fn run_survey(
         }],
         settings::temperature(&settings.mode),
         settings.num_ctx,
+        600,
         &settings.keep_alive,
         cancel,
         |chunk| {

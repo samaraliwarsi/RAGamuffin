@@ -2,7 +2,7 @@
 
 use anyhow::{anyhow, Result};
 use serde_json::json;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -85,6 +85,7 @@ pub fn chat_stream<F>(
     history: &[ChatMessage],
     temperature: f32,
     num_ctx: u32,
+    max_tokens: u32,
     keep_alive: &str,
     cancel: &AtomicBool,
     mut on_chunk: F,
@@ -98,17 +99,27 @@ where
     }
 
     let resp = ureq::post(&format!("{OLLAMA_URL}/api/chat"))
-        .timeout(Duration::from_secs(900))
+        .timeout(Duration::from_secs(300))
         .send_json(json!({
             "model": model,
             "messages": messages,
             "stream": true,
+            "think": false,
             "keep_alive": keep_alive,
-            "options": { "temperature": temperature, "num_ctx": num_ctx }
+            "options": {
+                "temperature": temperature,
+                "num_ctx": num_ctx,
+                "num_predict": max_tokens
+            }
         }))
         .map_err(|e| anyhow!("chat request failed: {e}"))?;
 
     let reader = BufReader::new(resp.into_reader());
+    let max_chars = (max_tokens as usize).saturating_mul(4).max(1_000);
+    let mut emitted = 0usize;
+    let mut trace = std::env::var("RAGAMUFFIN_OLLAMA_TRACE")
+        .ok()
+        .and_then(|path| std::fs::OpenOptions::new().create(true).append(true).open(path).ok());
     for line in reader.lines() {
         if cancel.load(Ordering::Relaxed) {
             break;
@@ -126,9 +137,22 @@ where
         if let Some(content) = value["message"]["content"].as_str() {
             if !content.is_empty() {
                 on_chunk(content);
+                emitted += content.chars().count();
+                if let Some(trace) = trace.as_mut() {
+                    let _ = writeln!(trace, "content {} chars (total {emitted})", content.chars().count());
+                }
+                if emitted >= max_chars {
+                    if let Some(trace) = trace.as_mut() {
+                        let _ = writeln!(trace, "char cap reached");
+                    }
+                    break;
+                }
             }
         }
         if value["done"].as_bool() == Some(true) {
+            if let Some(trace) = trace.as_mut() {
+                let _ = writeln!(trace, "done reason={}", value["done_reason"].as_str().unwrap_or(""));
+            }
             break;
         }
     }
@@ -149,13 +173,18 @@ pub fn chat_complete(
         payload.push(json!({ "role": message.role, "content": message.content }));
     }
     let resp = ureq::post(&format!("{OLLAMA_URL}/api/chat"))
-        .timeout(Duration::from_secs(600))
+        .timeout(Duration::from_secs(180))
         .send_json(json!({
             "model": model,
             "messages": payload,
             "stream": false,
+            "think": false,
             "keep_alive": keep_alive,
-            "options": { "temperature": temperature, "num_ctx": num_ctx }
+            "options": {
+                "temperature": temperature,
+                "num_ctx": num_ctx,
+                "num_predict": 512
+            }
         }))
         .map_err(|e| anyhow!("chat request failed: {e}"))?;
     let value: serde_json::Value = resp
