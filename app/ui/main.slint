@@ -296,17 +296,20 @@ component MessageView inherits Rectangle {
                 padding: Theme.space-2;
                 spacing: Theme.space-1;
 
-                AppButton {
-                    variant: msg.thinking-open ? "primary" : "secondary";
-                    button-height: Theme.control-md;
-                    width: Theme.control-md;
-                    icon-only: true;
-                    show-icon: true;
-                    icon: @image-url("icons/brain.svg");
-                    active: msg.thinking-open;
-                    clicked => {
-                        root.toggle-thinking(root.msg.index);
+                HorizontalLayout {
+                    AppButton {
+                        text: msg.thinking-open ? "Hide thinking" : "Thinking";
+                        variant: "quiet";
+                        button-height: Theme.control-sm;
+                        text-size: Theme.font-meta;
+                        show-icon: true;
+                        icon: @image-url("icons/brain.svg");
+                        active: msg.thinking-open;
+                        clicked => {
+                            root.toggle-thinking(root.msg.index);
+                        }
                     }
+                    Rectangle { horizontal-stretch: 1; }
                 }
 
                 if (msg.thinking-open) : thinking-scroll := AppScrollView {
@@ -1276,8 +1279,10 @@ export component AppWindow inherits Window {
                     }
 
                     AppButton {
-                        text: "Think";
-                        variant: "quiet";
+                        variant: root.think-mode ? "primary" : "secondary";
+                        button-height: Theme.control-md;
+                        width: Theme.control-md;
+                        icon-only: true;
                         show-icon: true;
                         icon: @image-url("icons/brain.svg");
                         active: root.think-mode;

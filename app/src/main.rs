@@ -1316,13 +1316,13 @@ fn run_query(
     });
 
     let mut answer = String::new();
-    let finish = ollama::chat_stream(
+    let mut finish = ollama::chat_stream(
         &settings.model,
         &settings.system_prompt,
         &messages,
         settings::temperature(&settings.mode),
         settings.num_ctx,
-        if think { 2_000 } else { 800 },
+        if think { 3_000 } else { 800 },
         think,
         &settings.keep_alive,
         cancel,
@@ -1334,6 +1334,28 @@ fn run_query(
             tx.send(Ev::Chunk(chunk.to_string())).ok();
         },
     )?;
+    if think && answer.trim().is_empty() && !cancel.load(Ordering::Relaxed) {
+        answer.clear();
+        tx.send(Ev::Status(
+            "think produced no answer; retrying without thinking".into(),
+        ))?;
+        finish = ollama::chat_stream(
+            &settings.model,
+            &settings.system_prompt,
+            &messages,
+            settings::temperature(&settings.mode),
+            settings.num_ctx,
+            800,
+            false,
+            &settings.keep_alive,
+            cancel,
+            |_| {},
+            |chunk| {
+                answer.push_str(chunk);
+                tx.send(Ev::Chunk(chunk.to_string())).ok();
+            },
+        )?;
+    }
     if finish == "length" {
         tx.send(Ev::Status("answer stopped at model length limit".into()))?;
     }
@@ -1728,16 +1750,16 @@ fn run_survey(
         return Ok(());
     }
     let mut answer = String::new();
-    let finish = ollama::chat_stream(
+    let mut finish = ollama::chat_stream(
         &settings.model,
         &settings.system_prompt,
         &[ollama::ChatMessage {
             role: "user".into(),
-            content: prompt,
+            content: prompt.clone(),
         }],
         settings::temperature(&settings.mode),
         settings.num_ctx,
-        if think { 2_000 } else { 1_000 },
+        if think { 3_000 } else { 1_000 },
         think,
         &settings.keep_alive,
         cancel,
@@ -1749,6 +1771,31 @@ fn run_survey(
             tx.send(Ev::Chunk(chunk.to_string())).ok();
         },
     )?;
+    if think && answer.trim().is_empty() && !cancel.load(Ordering::Relaxed) {
+        answer.clear();
+        tx.send(Ev::Status(
+            "think produced no answer; retrying without thinking".into(),
+        ))?;
+        finish = ollama::chat_stream(
+            &settings.model,
+            &settings.system_prompt,
+            &[ollama::ChatMessage {
+                role: "user".into(),
+                content: prompt,
+            }],
+            settings::temperature(&settings.mode),
+            settings.num_ctx,
+            1_000,
+            false,
+            &settings.keep_alive,
+            cancel,
+            |_| {},
+            |chunk| {
+                answer.push_str(chunk);
+                tx.send(Ev::Chunk(chunk.to_string())).ok();
+            },
+        )?;
+    }
     if finish == "length" {
         tx.send(Ev::Status("survey answer stopped at model length limit".into()))?;
     }
