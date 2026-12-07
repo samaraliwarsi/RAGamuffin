@@ -1,7 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use ragamuffin::{db, indexer, markdown, ollama, paths, settings};
-use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::{Cell, RefCell};
@@ -1485,7 +1484,12 @@ fn citation_check(answer: &str, sources: &[String]) -> Option<String> {
     if found == 0 {
         None
     } else {
-        Some(format!("{verified}/{found} citations verified"))
+        let unknown = found - verified;
+        Some(if unknown > 0 {
+            format!("{verified}/{found} citations match files · {unknown} unmatched")
+        } else {
+            format!("{verified}/{found} citations match files")
+        })
     }
 }
 
@@ -1535,16 +1539,80 @@ fn expand_queries(
     Ok(queries)
 }
 
-const SURVEY_DOC_CHARS: usize = 12_000;
-const SURVEY_DIGEST_CHARS: usize = 60_000;
-const SURVEY_BATCH_CHARS: usize = 30_000;
-
 fn truncate_chars(text: &str, max: usize) -> String {
     text.chars().take(max).collect()
 }
 
-/// Explicit whole-vault pass: summarize every indexed file, reduce the summaries, then
-/// answer with the compact digest. This is intentionally separate from the fast 6-chunk query.
+fn survey_terms(question: &str) -> Vec<String> {
+    let mut terms: Vec<String> = question
+        .split(|c: char| !c.is_alphanumeric())
+        .map(str::to_lowercase)
+        .filter(|term| term.len() >= 3)
+        .collect();
+    terms.sort();
+    terms.dedup();
+    terms
+}
+
+fn best_excerpt(text: &str, terms: &[String], max: usize) -> String {
+    let mut best = "";
+    let mut best_score = 0;
+    for paragraph in text.split("\n\n") {
+        let paragraph = paragraph.trim();
+        if paragraph.is_empty() || paragraph.starts_with("## ") {
+            continue;
+        }
+        let lower = paragraph.to_lowercase();
+        let score = terms
+            .iter()
+            .filter(|term| lower.contains(term.as_str()))
+            .count();
+        if score > best_score {
+            best = paragraph;
+            best_score = score;
+        } else if best.is_empty() {
+            best = paragraph;
+        }
+    }
+    truncate_chars(best, max)
+}
+
+/// Extractive map stage: every file contributes headings plus one query-relevant excerpt.
+/// This avoids dozens of per-file model calls and keeps survey time near one generation.
+fn build_survey_digest(docs: &[db::NoteDoc], question: &str, budget: usize) -> String {
+    let terms = survey_terms(question);
+    let per_file = (budget / docs.len().max(1)).clamp(120, 1_200);
+    let mut digest = String::new();
+    for doc in docs {
+        let headings: Vec<&str> = doc
+            .text
+            .lines()
+            .filter(|line| line.starts_with("## "))
+            .take(10)
+            .collect();
+        let heading_text = headings.join("\n");
+        let body: String = doc
+            .text
+            .lines()
+            .filter(|line| !line.starts_with("## "))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let excerpt_budget = per_file.saturating_sub(doc.path.len() + heading_text.len() + 16);
+        let excerpt = best_excerpt(&body, &terms, excerpt_budget.max(120));
+        let mut block = format!("[source: {}]\n", doc.path);
+        if !heading_text.is_empty() {
+            block.push_str(&heading_text);
+            block.push('\n');
+        }
+        block.push_str(&excerpt);
+        digest.push_str(&truncate_chars(&block, per_file));
+        digest.push_str("\n\n");
+    }
+    truncate_chars(&digest, budget)
+}
+
+/// Explicit whole-vault pass: extracts headings and relevant excerpts from every indexed
+/// file, then answers from that compact map. This is intentionally separate from top-k query.
 fn run_survey(
     question: &str,
     tx: &Sender<Ev>,
@@ -1563,122 +1631,15 @@ fn run_survey(
         anyhow::bail!("No indexed notes to survey yet. Sync the vault first.");
     }
 
-    let cache_dir =
-        paths::vault_survey_dir(&settings::vault_path(settings).to_string_lossy());
-    let _ = std::fs::create_dir_all(&cache_dir);
-    let summary_ctx = settings.num_ctx.clamp(4096, 16_384);
-    let mut summaries = Vec::new();
-    let mut cached_count = 0usize;
-    for (index, doc) in docs.iter().enumerate() {
-        if cancel.load(Ordering::Relaxed) {
-            return Ok(());
-        }
-        tx.send(Ev::Status(format!(
-            "survey: summarizing {}/{} — {}",
-            index + 1,
-            docs.len(),
-            doc.path
-        )))?;
-        let digest = format!("{}\0{}", settings.model, doc.text);
-        let key = format!("{:x}", Sha256::digest(digest.as_bytes()));
-        let cache_path = cache_dir.join(format!("{key}.md"));
-        let summary = if let Ok(cached) = std::fs::read_to_string(&cache_path) {
-            cached_count += 1;
-            tx.send(Ev::Status(format!(
-                "survey: cached {}/{} — {}",
-                index + 1,
-                docs.len(),
-                doc.path
-            )))?;
-            cached
-        } else {
-            let body = truncate_chars(&doc.text, SURVEY_DOC_CHARS);
-            let prompt = format!(
-                "Summarize this file for a whole-vault survey. Preserve names, facts, \
-                 relationships, unresolved questions, and structural details. Be dense but short.\n\n\
-                 File: {}\n\n{}",
-                doc.path, body
-            );
-            let summary = ollama::chat_complete(
-                &settings.model,
-                "You are a precise research summarizer. Do not invent facts.",
-                &[ollama::ChatMessage {
-                    role: "user".into(),
-                    content: prompt,
-                }],
-                0.2,
-                summary_ctx,
-                &settings.keep_alive,
-            )
-            .unwrap_or_else(|_| truncate_chars(&doc.text, 1_500));
-            let _ = std::fs::write(&cache_path, &summary);
-            summary
-        };
-        summaries.push(format!("### {}\n{}", doc.path, summary));
+    if cancel.load(Ordering::Relaxed) {
+        return Ok(());
     }
-
-    let digest_budget = ((settings.num_ctx as usize) * 3)
-        .min(SURVEY_DIGEST_CHARS)
-        .max(8_000);
-    let batch_chars = ((summary_ctx as usize) * 3)
-        .min(SURVEY_BATCH_CHARS)
-        .max(8_000);
-    let mut digest = summaries.join("\n\n");
-    while digest.chars().count() > digest_budget && summaries.len() > 1 {
-        if cancel.load(Ordering::Relaxed) {
-            return Ok(());
-        }
-        let mut batches: Vec<Vec<String>> = Vec::new();
-        let mut current: Vec<String> = Vec::new();
-        let mut current_chars = 0;
-        for summary in summaries {
-            let chars = summary.chars().count();
-            if !current.is_empty() && current_chars + chars > batch_chars {
-                batches.push(std::mem::take(&mut current));
-                current_chars = 0;
-            }
-            current_chars += chars;
-            current.push(summary);
-        }
-        if !current.is_empty() {
-            batches.push(current);
-        }
-        tx.send(Ev::Status(format!(
-            "survey: reducing {} summary batches",
-            batches.len()
-        )))?;
-        let mut reduced = Vec::new();
-        for (index, batch) in batches.iter().enumerate() {
-            if cancel.load(Ordering::Relaxed) {
-                return Ok(());
-            }
-            let prompt = format!(
-                "Combine these file summaries into one dense survey section. Preserve names, \
-                 facts, relationships and open threads. Drop repetition only.\n\n{}",
-                batch.join("\n\n")
-            );
-            let summary = ollama::chat_complete(
-                &settings.model,
-                "You are a precise research summarizer. Do not invent facts.",
-                &[ollama::ChatMessage {
-                    role: "user".into(),
-                    content: prompt,
-                }],
-                0.2,
-                summary_ctx,
-                &settings.keep_alive,
-            )
-            .unwrap_or_else(|_| truncate_chars(&batch.join("\n\n"), SURVEY_BATCH_CHARS));
-            reduced.push(summary);
-            tx.send(Ev::Status(format!(
-                "survey: reduced batch {}/{}",
-                index + 1,
-                batches.len()
-            )))?;
-        }
-        summaries = reduced;
-        digest = summaries.join("\n\n");
-    }
+    let budget = ((settings.num_ctx as usize) * 3).clamp(8_000, 60_000);
+    tx.send(Ev::Status(format!(
+        "survey: extracting {} files",
+        docs.len()
+    )))?;
+    let digest = build_survey_digest(&docs, question, budget);
 
     tx.send(Ev::Status("survey: answering".into()))?;
     let source_paths: Vec<String> = docs.iter().map(|doc| doc.path.clone()).collect();
@@ -1687,16 +1648,19 @@ fn run_survey(
         docs.len()
     )))?;
     tx.send(Ev::Coverage(format!(
-        "Survey: {} files summarized · {} from cache · {} omitted",
+        "Survey: {} files extracted · {} omitted",
         docs.len(),
-        cached_count,
         total_notes.saturating_sub(docs.len())
     )))?;
     let prompt = format!(
         "Whole-vault survey:\n\n{digest}\n\nUser question: {question}\n\n\
-         Answer from the survey. State uncertainty where the survey is incomplete. \
-         Cite factual claims with the source path in this exact form: [source: path]."
+         Each file block starts with [source: path]. Answer from the survey. State uncertainty \
+         where the survey is incomplete. Cite factual claims with the file path from the \
+         [source: path] line in this exact form: [source: path]. Do not invent source names."
     );
+    if cancel.load(Ordering::Relaxed) {
+        return Ok(());
+    }
     let mut answer = String::new();
     ollama::chat_stream(
         &settings.model,
@@ -1785,7 +1749,8 @@ fn to_message_data(message: &UiMsg) -> MessageData {
 
 #[cfg(test)]
 mod citation_tests {
-    use super::citation_check;
+    use super::{build_survey_digest, citation_check};
+    use ragamuffin::db;
 
     #[test]
     fn counts_known_and_unknown_sources() {
@@ -1795,11 +1760,31 @@ mod citation_tests {
             &sources,
         )
         .unwrap();
-        assert_eq!(check, "1/2 citations verified");
+        assert_eq!(check, "1/2 citations match files · 1 unmatched");
     }
 
     #[test]
     fn no_citations_is_silent() {
         assert!(citation_check("No citations here.", &[]).is_none());
+    }
+
+    #[test]
+    fn survey_digest_keeps_every_file_and_source_path() {
+        let docs = vec![
+            db::NoteDoc {
+                path: "a.md".into(),
+                text: "## A\nAlpha detail".into(),
+            },
+            db::NoteDoc {
+                path: "b.md".into(),
+                text: "## B\nBeta detail".into(),
+            },
+        ];
+        let digest = build_survey_digest(&docs, "alpha beta", 1_000);
+        assert!(digest.contains("[source: a.md]"));
+        assert!(digest.contains("[source: b.md]"));
+        assert!(digest.contains("Alpha detail"));
+        assert!(digest.contains("Beta detail"));
+        assert!(digest.chars().count() <= 1_100);
     }
 }

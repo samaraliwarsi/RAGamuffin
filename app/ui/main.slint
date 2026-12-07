@@ -348,6 +348,14 @@ component MessageView inherits Rectangle {
                     wrap: word-wrap;
                     horizontal-stretch: 1;
                 }
+
+                AppButton {
+                    text: "Copy";
+                    variant: "quiet";
+                    clicked => {
+                        root.copy-clicked(root.msg.coverage);
+                    }
+                }
             }
         }
     }

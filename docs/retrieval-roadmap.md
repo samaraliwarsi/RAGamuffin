@@ -6,15 +6,14 @@ whole-vault or whole-codebase questions.
 
 ## Survey mode (first pass, implemented)
 
-`/survey <question>` summarizes every indexed file in bounded batches, reduces those summaries
-until the digest fits the model context, then answers from the digest.
+`/survey <question>` extracts headings and one query-relevant excerpt from every indexed file,
+then answers from one compact extractive map. It does not make a model call per file.
 
 - Does not change Strict/Creative; it applies only to the current message.
 - Keeps Stop/cancel working between batches.
 - Per-file input is bounded (12k characters), so very large files are sampled rather than read
   line-by-line.
-- Summaries are cached by model + file content under `.muffindata/cache/surveys/`; unchanged files are
-  reused on the next survey.
+- The map is bounded by `num_ctx`; every file receives a share so all files are represented.
 
 ## Next tasks
 
@@ -24,7 +23,7 @@ until the digest fits the model context, then answers from the digest.
 
 2. **Coverage panel** — implemented.
    - Quick answers show retrieved chunk/file counts.
-   - Survey answers show summarized, cached and omitted file counts.
+   - Survey answers show extracted and omitted file counts.
    - Answers cite `[source: path]`; coverage reports verified/total citations.
 
 3. **Deep search / agentic loop**

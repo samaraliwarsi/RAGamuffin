@@ -22,12 +22,12 @@ embeddings. The earlier Python prototype has been removed; this crate is the pro
 - **Command palette and shortcuts:** `Ctrl+P` opens a searchable action list; `Ctrl+B` toggles
   the sidebar; `Ctrl+,` opens settings; `Ctrl+Shift+C` copies the last answer; `Esc` closes the
   palette, settings or a confirmation. Clearing the chat requires confirmation.
-- **Survey mode:** `/survey <question>` summarizes every indexed file in bounded batches,
-  reduces the summaries, then answers. Use it for whole-vault questions; normal questions stay
-  on fast top-k retrieval. Summaries are cached in `.muffindata/cache/surveys/`. See
+- **Survey mode:** `/survey <question>` extracts headings and one query-relevant excerpt from
+  every indexed file, then answers from that compact map in one model call. Use it for
+  whole-vault questions; normal questions stay on fast top-k retrieval. See
   [docs/retrieval-roadmap.md](../docs/retrieval-roadmap.md). The composer also has a per-message
   **Quick / Deep / Survey** depth selector; Strict/Creative remains the generation mode. Answers
-  show a coverage strip with retrieved/summarized/cached/omitted counts. Deep expands the
+  show a coverage strip with retrieved/extracted/omitted counts. Deep expands the
   question into several local search queries, fuses the results, caps chunks per file, and can
   call bounded `search`/`read`/`outline`/`grep` tools. Answers are asked to cite
   `[source: path]`; coverage reports verified/total citations.
@@ -93,8 +93,7 @@ for background jobs.
     .gitignore        # contains "*"
   .muffindata\
     messages.json     # chat history
-    cache\            # survey summaries and future KV caches
-      surveys\
+    cache\            # future KV/session caches
     .gitignore        # contains "*"
 ```
 

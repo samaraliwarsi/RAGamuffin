@@ -109,10 +109,10 @@ Useful environment variables: `RAGAMUFFIN_VAULT` (override vault), `RAGAMUFFIN_D
     Windows `AppsUseLightTheme` value and re-checks every two seconds. Never branch on the theme
     in components — they must read tokens only. The native title bar is themed separately with
     the DWM dark-mode attribute.
-14. **Survey is explicit and separate from generation mode.** `/survey <question>` summarizes
-    every indexed note, reduces the summaries, then answers. Strict/Creative controls generation
-    only; normal chat stays on fast top-k retrieval. Per-file summaries are cached by model and
-    content hash under `.muffindata/cache/surveys`. The composer exposes per-message
+14. **Survey is explicit and separate from generation mode.** `/survey <question>` extracts
+    headings and a relevant excerpt from every indexed note, then answers from one compact map.
+    It does not make a model call per file. Strict/Creative controls generation only; normal chat
+    stays on fast top-k retrieval. The composer exposes per-message
     Quick/Deep/Survey depth; Survey resets to Quick after sending. Answers carry a compact
     coverage summary. Deep expands into several local queries and runs a bounded
     search/read/outline/grep planner before answering. Answers cite `[source: path]`; coverage
