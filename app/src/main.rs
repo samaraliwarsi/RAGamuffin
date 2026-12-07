@@ -1672,7 +1672,7 @@ fn run_survey(
         }],
         settings::temperature(&settings.mode),
         settings.num_ctx,
-        600,
+        1_000,
         &settings.keep_alive,
         cancel,
         |chunk| {

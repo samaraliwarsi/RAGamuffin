@@ -10,10 +10,10 @@ whole-vault or whole-codebase questions.
 then answers from one compact extractive map. It does not make a model call per file.
 
 - Does not change Strict/Creative; it applies only to the current message.
-- Keeps Stop/cancel working between batches.
-- Per-file input is bounded (12k characters), so very large files are sampled rather than read
-  line-by-line.
+- No per-file model calls; every indexed file contributes one bounded excerpt.
 - The map is bounded by `num_ctx`; every file receives a share so all files are represented.
+- Model thinking is disabled for answer calls; Gemma otherwise spends the output budget on
+  hidden reasoning before emitting content.
 
 ## Next tasks
 

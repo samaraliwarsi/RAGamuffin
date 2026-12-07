@@ -104,6 +104,7 @@ where
             "model": model,
             "messages": messages,
             "stream": true,
+            // Gemma's hidden thinking can consume the whole token budget before content.
             "think": false,
             "keep_alive": keep_alive,
             "options": {
