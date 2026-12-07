@@ -48,6 +48,14 @@ pub struct Settings {
     pub defaults: Option<Prefs>,
     #[serde(default)]
     pub vaults: HashMap<String, Prefs>,
+    #[serde(default)]
+    pub window_x: Option<i32>,
+    #[serde(default)]
+    pub window_y: Option<i32>,
+    #[serde(default)]
+    pub window_width: Option<u32>,
+    #[serde(default)]
+    pub window_height: Option<u32>,
 }
 
 fn default_model() -> String {
@@ -91,6 +99,10 @@ impl Default for Settings {
             known_vaults: Vec::new(),
             defaults: None,
             vaults: HashMap::new(),
+            window_x: None,
+            window_y: None,
+            window_width: None,
+            window_height: None,
         };
         settings.defaults = Some(settings.prefs());
         settings

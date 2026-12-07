@@ -2,7 +2,7 @@
 
 use ragamuffin::{db, indexer, markdown, ollama, paths, settings};
 use std::path::PathBuf;
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, ModelRc, PhysicalPosition, PhysicalSize, VecModel};
 use std::cell::{Cell, RefCell};
 use std::path::Path;
 use std::rc::Rc;
@@ -488,6 +488,15 @@ fn switch_to_vault(
 fn gui() -> Result<(), slint::PlatformError> {
     let ui = AppWindow::new()?;
     let settings = Rc::new(RefCell::new(settings::load()));
+    {
+        let s = settings.borrow();
+        if let (Some(x), Some(y)) = (s.window_x, s.window_y) {
+            ui.window().set_position(PhysicalPosition::new(x, y));
+        }
+        if let (Some(width), Some(height)) = (s.window_width, s.window_height) {
+            ui.window().set_size(PhysicalSize::new(width, height));
+        }
+    }
     {
         let mut s = settings.borrow_mut();
         let before = s.known_vaults.len();
@@ -1206,6 +1215,7 @@ fn gui() -> Result<(), slint::PlatformError> {
                         let mut msgs = msgs_timer.borrow_mut();
                         if let Some(last) = msgs.last_mut() {
                             last.thinking.push_str(&thinking);
+                            last.thinking_scroll = 1_000_000.0;
                         }
                         drop(msgs);
                         rebuild(&ui, &msgs_timer.borrow());
@@ -1247,7 +1257,18 @@ fn gui() -> Result<(), slint::PlatformError> {
         },
     );
 
-    ui.run()?;
+    let run_result = ui.run();
+    {
+        let position = ui.window().position();
+        let size = ui.window().size();
+        let mut s = settings.borrow_mut();
+        s.window_x = Some(position.x);
+        s.window_y = Some(position.y);
+        s.window_width = Some(size.width);
+        s.window_height = Some(size.height);
+        settings::save(&s);
+    }
+    run_result?;
     drop(timer);
     Ok(())
 }
@@ -1322,7 +1343,7 @@ fn run_query(
         &messages,
         settings::temperature(&settings.mode),
         settings.num_ctx,
-        if think { 3_000 } else { 800 },
+        if think { 8_192 } else { 4_096 },
         think,
         &settings.keep_alive,
         cancel,
@@ -1345,7 +1366,7 @@ fn run_query(
             &messages,
             settings::temperature(&settings.mode),
             settings.num_ctx,
-            800,
+            4_096,
             false,
             &settings.keep_alive,
             cancel,
@@ -1759,7 +1780,7 @@ fn run_survey(
         }],
         settings::temperature(&settings.mode),
         settings.num_ctx,
-        if think { 3_000 } else { 1_000 },
+        if think { 8_192 } else { 4_096 },
         think,
         &settings.keep_alive,
         cancel,
@@ -1785,7 +1806,7 @@ fn run_survey(
             }],
             settings::temperature(&settings.mode),
             settings.num_ctx,
-            1_000,
+            4_096,
             false,
             &settings.keep_alive,
             cancel,

@@ -117,8 +117,6 @@ where
         .map_err(|e| anyhow!("chat request failed: {e}"))?;
 
     let reader = BufReader::new(resp.into_reader());
-    let max_chars = (max_tokens as usize).saturating_mul(4).max(1_000);
-    let mut emitted = 0usize;
     let mut trace = std::env::var("RAGAMUFFIN_OLLAMA_TRACE")
         .ok()
         .and_then(|path| std::fs::OpenOptions::new().create(true).append(true).open(path).ok());
@@ -145,16 +143,8 @@ where
         if let Some(content) = value["message"]["content"].as_str() {
             if !content.is_empty() {
                 on_chunk(content);
-                emitted += content.chars().count();
                 if let Some(trace) = trace.as_mut() {
-                    let _ = writeln!(trace, "content {} chars (total {emitted})", content.chars().count());
-                }
-                if emitted >= max_chars {
-                    finish = "length".into();
-                    if let Some(trace) = trace.as_mut() {
-                        let _ = writeln!(trace, "char cap reached");
-                    }
-                    break;
+                    let _ = writeln!(trace, "content {} chars", content.chars().count());
                 }
             }
         }
