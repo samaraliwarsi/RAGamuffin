@@ -43,6 +43,8 @@ export struct MessageData {
     sources: string,
     coverage: string,
     thinking: string,
+    thinking-open: bool,
+    index: int,
     blocks: [Block],
     text: string,
 }
@@ -229,9 +231,17 @@ component BlockView inherits Rectangle {
     }
 }
 
+component SelectableText inherits TextInput {
+    read-only: true;
+    single-line: false;
+    wrap: word-wrap;
+    height: self.preferred-height;
+}
+
 component MessageView inherits Rectangle {
     in property <MessageData> msg;
     callback copy-clicked(string);
+    callback toggle-thinking(int);
 
     height: self.preferred-height;
     horizontal-stretch: 1;
@@ -240,21 +250,17 @@ component MessageView inherits Rectangle {
 
     property <bool> pulse: false;
     property <bool> copied: false;
-    property <bool> sources-copied: false;
 
     Timer {
         interval: 650ms;
-        running: msg.role == "assistant" && msg.blocks.length == 0;
+        running: msg.role == "assistant" && msg.blocks.length == 0 && msg.thinking == "";
         triggered => { root.pulse = !root.pulse; }
     }
 
     Timer {
         interval: 1400ms;
-        running: root.copied || root.sources-copied;
-        triggered => {
-            root.copied = false;
-            root.sources-copied = false;
-        }
+        running: root.copied;
+        triggered => { root.copied = false; }
     }
 
     VerticalLayout {
@@ -272,25 +278,6 @@ component MessageView inherits Rectangle {
             }
 
             Rectangle { horizontal-stretch: 1; }
-
-            AppButton {
-                text: root.copied ? "Copied" : "Copy";
-                variant: "quiet";
-                button-height: Theme.control-xs;
-                text-size: Theme.font-meta;
-                show-icon: true;
-                icon: root.copied ? @image-url("icons/check.svg") : @image-url("icons/copy.svg");
-                width: 72px;
-                active: root.copied;
-                clicked => {
-                    root.copy-clicked(root.msg.text);
-                    root.copied = true;
-                }
-            }
-        }
-
-        for block in msg.blocks : BlockView {
-            block: block;
         }
 
         if (msg.thinking != "") : Rectangle {
@@ -303,19 +290,37 @@ component MessageView inherits Rectangle {
                 padding: Theme.space-2;
                 spacing: Theme.space-1;
 
-                Text {
-                    text: "Thinking";
-                    color: Theme.text-muted;
-                    font-size: Theme.font-meta;
+                AppButton {
+                    text: msg.thinking-open ? "Hide thinking" : "Thinking";
+                    variant: "quiet";
+                    button-height: Theme.control-xs;
+                    text-size: Theme.font-meta;
+                    show-icon: true;
+                    icon: @image-url("icons/brain.svg");
+                    active: msg.thinking-open;
+                    clicked => {
+                        root.toggle-thinking(root.msg.index);
+                    }
                 }
 
-                Text {
-                    text: msg.thinking;
-                    color: Theme.text-faint;
-                    font-size: Theme.font-meta;
-                    wrap: word-wrap;
+                if (msg.thinking-open) : AppScrollView {
+                    height: min(Theme.space-6 * 7, thinking-text.preferred-height + Theme.space-2);
+
+                    VerticalLayout {
+                        width: 100%;
+
+                        thinking-text := SelectableText {
+                            text: msg.thinking;
+                            color: Theme.text-faint;
+                            font-size: Theme.font-meta;
+                        }
+                    }
                 }
             }
+        }
+
+        for block in msg.blocks : BlockView {
+            block: block;
         }
 
         if (msg.role == "assistant" && msg.blocks.length == 0 && msg.thinking == "") : Text {
@@ -333,28 +338,13 @@ component MessageView inherits Rectangle {
             spacing: Theme.space-2;
             cross-axis-alignment: start;
 
-            Text {
+            SelectableText {
                 text: "Sources: " + msg.sources;
                 color: Theme.accent;
                 font-size: Theme.font-small;
                 font-weight: Theme.weight-regular;
-                wrap: word-wrap;
                 horizontal-stretch: 1;
-            }
-
-            AppButton {
-                text: root.sources-copied ? "Copied" : "Copy";
-                variant: "quiet";
-                button-height: Theme.control-xs;
-                text-size: Theme.font-meta;
-                show-icon: true;
-                icon: root.sources-copied ? @image-url("icons/check.svg") : @image-url("icons/copy.svg");
-                width: 72px;
-                active: root.sources-copied;
-                clicked => {
-                    root.copy-clicked(root.msg.sources);
-                    root.sources-copied = true;
-                }
+                vertical-stretch: 0;
             }
         }
 
@@ -367,20 +357,32 @@ component MessageView inherits Rectangle {
             HorizontalLayout {
                 padding: Theme.space-2;
 
-                Text {
+                SelectableText {
                     text: msg.coverage;
                     color: Theme.text-muted;
                     font-size: Theme.font-meta;
-                    wrap: word-wrap;
                     horizontal-stretch: 1;
+                    vertical-stretch: 0;
                 }
+            }
+        }
 
-                AppButton {
-                    text: "Copy";
-                    variant: "quiet";
-                    clicked => {
-                        root.copy-clicked(root.msg.coverage);
-                    }
+        if (msg.text != "") : HorizontalLayout {
+            padding-top: Theme.space-3;
+            Rectangle { horizontal-stretch: 1; }
+
+            AppButton {
+                text: root.copied ? "Copied" : "Copy";
+                variant: "quiet";
+                button-height: Theme.control-xs;
+                text-size: Theme.font-meta;
+                show-icon: true;
+                icon: root.copied ? @image-url("icons/check.svg") : @image-url("icons/copy.svg");
+                width: 72px;
+                active: root.copied;
+                clicked => {
+                    root.copy-clicked(root.msg.text);
+                    root.copied = true;
                 }
             }
         }
@@ -911,6 +913,7 @@ export component AppWindow inherits Window {
     callback request-delete-index();
     callback confirm-delete-index();
     callback copy-text(string);
+    callback toggle-thinking(int);
     callback palette-requested();
     callback palette-query-changed(string);
     callback palette-run(string);
@@ -1217,6 +1220,7 @@ export component AppWindow inherits Window {
                         for msg in root.messages : MessageView {
                             msg: msg;
                             copy-clicked(text) => { root.copy-text(text); }
+                            toggle-thinking(index) => { root.toggle-thinking(index); }
                         }
                     }
                 }
@@ -1234,10 +1238,10 @@ export component AppWindow inherits Window {
                     input := AppTextArea {
                         horizontal-stretch: 1;
                         text <=> root.current-input;
-                        placeholder: "Ask about your notes…  /survey = full vault";
+                        placeholder: "Ask about your notes…";
                         submit-on-enter: true;
                         auto-grow: true;
-                        min-area-height: Theme.control-lg + Theme.space-6;
+                        min-area-height: Theme.control-lg;
                         max-area-height: Theme.control-lg + 7 * Theme.space-5;
 
                         accepted(text) => {
@@ -1264,6 +1268,8 @@ export component AppWindow inherits Window {
                     AppButton {
                         text: "Think";
                         variant: "quiet";
+                        show-icon: true;
+                        icon: @image-url("icons/brain.svg");
                         active: root.think-mode;
                         clicked => {
                             root.think-mode = !root.think-mode;

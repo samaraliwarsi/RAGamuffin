@@ -44,6 +44,7 @@ struct UiMsg {
     text: String,
     coverage: String,
     thinking: String,
+    thinking_open: bool,
 }
 
 enum Ev {
@@ -307,6 +308,7 @@ fn load_messages(path: &Path) -> Vec<UiMsg> {
                 sources: row[2].clone(),
                 coverage: row.get(3).cloned().unwrap_or_default(),
                 thinking: row.get(4).cloned().unwrap_or_default(),
+                thinking_open: false,
             })
         })
         .collect()
@@ -520,6 +522,7 @@ fn gui() -> Result<(), slint::PlatformError> {
                 text: "Render check: headings, code, quote, table.".into(),
                 coverage: String::new(),
                 thinking: String::new(),
+                thinking_open: false,
             });
             msgs.push(UiMsg {
                 role: "assistant".into(),
@@ -527,6 +530,7 @@ fn gui() -> Result<(), slint::PlatformError> {
                 text: DEMO_TEXT.into(),
                 coverage: "Demo: 1 source".into(),
                 thinking: String::new(),
+                thinking_open: false,
             });
         }
         rebuild(&ui, &messages.borrow());
@@ -886,6 +890,7 @@ fn gui() -> Result<(), slint::PlatformError> {
                 text: text.clone(),
                 coverage: String::new(),
                 thinking: String::new(),
+                thinking_open: false,
             });
             msgs.push(UiMsg {
                 role: "assistant".into(),
@@ -893,6 +898,7 @@ fn gui() -> Result<(), slint::PlatformError> {
                 text: String::new(),
                 coverage: String::new(),
                 thinking: String::new(),
+                thinking_open: think,
             });
         }
 
@@ -968,6 +974,18 @@ fn gui() -> Result<(), slint::PlatformError> {
         if let Ok(mut clipboard) = arboard::Clipboard::new() {
             let _ = clipboard.set_text(text.to_string());
         }
+    });
+
+    let messages_toggle = messages.clone();
+    let weak_toggle = ui.as_weak();
+    ui.on_toggle_thinking(move |index| {
+        let Some(ui) = weak_toggle.upgrade() else { return };
+        let mut msgs = messages_toggle.borrow_mut();
+        if let Some(message) = msgs.get_mut(index as usize) {
+            message.thinking_open = !message.thinking_open;
+        }
+        drop(msgs);
+        rebuild(&ui, &messages_toggle.borrow());
     });
 
     // Command palette.
@@ -1133,6 +1151,9 @@ fn gui() -> Result<(), slint::PlatformError> {
                         }
                         let mut msgs = msgs_timer.borrow_mut();
                         if let Some(last) = msgs.last_mut() {
+                            if last.text.is_empty() && !last.thinking.is_empty() {
+                                last.thinking_open = false;
+                            }
                             last.text.push_str(&chunk);
                         }
                         drop(msgs);
@@ -1716,11 +1737,15 @@ fn run_survey(
 }
 
 fn rebuild(ui: &AppWindow, messages: &[UiMsg]) {
-    let data: Vec<MessageData> = messages.iter().map(to_message_data).collect();
+    let data: Vec<MessageData> = messages
+        .iter()
+        .enumerate()
+        .map(|(index, message)| to_message_data(index, message))
+        .collect();
     ui.set_messages(ModelRc::from(Rc::new(VecModel::from(data))));
 }
 
-fn to_message_data(message: &UiMsg) -> MessageData {
+fn to_message_data(index: usize, message: &UiMsg) -> MessageData {
     let blocks: Vec<Block> = markdown::split(&message.text)
         .into_iter()
         .map(|block| {
@@ -1774,6 +1799,8 @@ fn to_message_data(message: &UiMsg) -> MessageData {
         sources: message.sources.clone().into(),
         coverage: message.coverage.clone().into(),
         thinking: message.thinking.clone().into(),
+        thinking_open: message.thinking_open,
+        index: index as i32,
         blocks: ModelRc::from(Rc::new(VecModel::from(blocks))),
         text: message.text.clone().into(),
     }
